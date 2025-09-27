@@ -57,4 +57,33 @@ class StudentController extends Controller
         return redirect()->route('students')->with('success', 'Student removed successfully.');
     }
 
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:csv,txt'
+        ]);
+
+        if (($handle = fopen($request->file('file'), 'r')) !== false) {
+            $header = fgetcsv($handle); // ambil nama column dari header CSV
+
+            while (($row = fgetcsv($handle)) !== false) {
+                $data = array_combine($header, $row);
+
+                Student::updateOrCreate(
+                    ['ic' => $data['ic']], // unik ikut IC
+                    [
+                        'name'   => $data['name'],
+                        'gender' => $data['gender'],
+                        'kohort' => $data['kohort'],
+                        'class'  => $data['class'],
+                        'merit_points' => $data['merit_points'] ?? 100,
+                    ]
+                );
+            }
+            fclose($handle);
+        }
+
+        return redirect()->back()->with('success', 'Students imported successfully!');
+    }
+
 }
