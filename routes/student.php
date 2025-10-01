@@ -8,4 +8,5 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])->group(
     Route::post('/students/import', [StudentController::class, 'import'])->name('students.import');
     Route::get('/students/{id}/{name}', [StudentController::class, 'show'])->name('students.show');
     Route::delete('/students/{id}/remove', [StudentController::class, 'remove'])->name('students.remove');
+    Route::get('/students/group/kohort', [StudentController::class, 'groupByKohort'])->name('students.groupByKohort');
 });

@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('gender');
             $table->string('kohort');
             $table->string('class');
-            $table->integer('merit_points');
+            $table->integer('merit_points')->default(50);
             $table->timestamps();
         });
     }

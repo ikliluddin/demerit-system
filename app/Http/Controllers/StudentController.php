@@ -11,22 +11,32 @@ class StudentController extends Controller
     //
     public function index(Request $request)
     {
-
         $query = Student::query();
 
+        // Search
         if ($request->has('search') && !empty($request->search)) {
             $searchTerm = $request->search;
-    
             $query->where(function ($subQuery) use ($searchTerm) {
                 $subQuery->where('ic', 'like', '%' . $searchTerm . '%')
-                         ->orWhere('name', 'like', '%' . $searchTerm . '%')
-                         ->orWhere('class', 'like', '%' . $searchTerm . '%');
+                        ->orWhere('name', 'like', '%' . $searchTerm . '%')
+                        ->orWhere('class', 'like', '%' . $searchTerm . '%');
             });
         }
-    
+
+        // Sorting & Filtering
+        if ($request->has('sort')) {
+            $query->orderBy('merit_points', $request->sort);
+        }
+
+        if ($request->filter == 'top10') {
+            $query->orderBy('merit_points', 'desc')->limit(10);
+        } elseif ($request->filter == 'bottom10') {
+            $query->orderBy('merit_points', 'asc')->limit(10);
+        }
+
         $students = $query->get();
         $count = $students->count();
-    
+
         return view('student.index', compact('students', 'count'));
     }
 
@@ -76,7 +86,7 @@ class StudentController extends Controller
                         'gender' => $data['gender'],
                         'kohort' => $data['kohort'],
                         'class'  => $data['class'],
-                        'merit_points' => $data['merit_points'] ?? 100,
+                        'merit_points' => $data['merit_points'] ?? 50,
                     ]
                 );
             }
@@ -84,6 +94,35 @@ class StudentController extends Controller
         }
 
         return redirect()->back()->with('success', 'Students imported successfully!');
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'ic' => 'required|string|max:255|unique:students,ic',
+            'gender' => 'required|string|max:10',
+            'kohort' => 'required|string|max:10',
+            'class' => 'required|string|max:50',
+            'merit_points' => 'nullable|integer',
+        ]);
+
+        Student::create([
+            'name' => $request->name,
+            'ic' => $request->ic,
+            'gender' => $request->gender,
+            'kohort' => $request->kohort,
+            'class' => $request->class,
+            'merit_points' => $request->merit_points ?? 50,
+        ]);
+
+        return redirect()->route('students')->with('success', 'Student added successfully.');
+    }
+
+    public function groupByKohort()
+    {
+        $grouped = Student::all()->groupBy('kohort');
+        return view('student.grouped', compact('grouped'));
     }
 
 }

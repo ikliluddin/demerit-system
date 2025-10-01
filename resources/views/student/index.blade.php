@@ -30,24 +30,32 @@
                         </div>
 
                         <div class="flex gap-2 items-center">
-                            {{-- Add Student Button --}}
-                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
-                                + Add Student
-                            </button>
-
-                            {{-- Import CSV Button --}}
-                            <button class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#importCsvModal">
-                                Import CSV
-                            </button>
-
-                            {{-- Sort Dropdown --}}
+                            {{-- Add Student Dropdown --}}
                             <div class="dropdown">
-                                <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    Sort by Merit
+                                <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    + Add Student
                                 </button>
                                 <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="{{ route('students', ['sort' => 'asc']) }}">Ascending</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('students', ['sort' => 'desc']) }}">Descending</a></li>
+                                    <li>
+                                        <a class="dropdown-item" data-bs-toggle="modal" data-bs-target="#addStudentModal">Add by Form</a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" data-bs-toggle="modal" data-bs-target="#importCsvModal">Add by CSV</a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            {{-- Actions Dropdown --}}
+                            <div class="dropdown">
+                                <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Actions
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" href="{{ route('students', ['sort' => 'asc']) }}">Sort Ascending</a></li>
+                                    <li><a class="dropdown-item" href="{{ route('students', ['sort' => 'desc']) }}">Sort Descending</a></li>
+                                    <li><a class="dropdown-item" href="{{ route('students', ['filter' => 'top10']) }}">Top 10</a></li>
+                                    <li><a class="dropdown-item" href="{{ route('students', ['filter' => 'bottom10']) }}">Bottom 10</a></li>
+                                    {{-- <li><a class="dropdown-item" href="{{ route('students.groupByKohort') }}">Group by Kohort</a></li> --}}
                                 </ul>
                             </div>
                         </div>
@@ -92,6 +100,7 @@
                             </tbody>
                         </table>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -104,16 +113,16 @@
                 @csrf
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="addStudentModalLabel">Add Student</h5>
+                        <h5 class="modal-title" id="addStudentModalLabel">Add Student (Form)</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
                         <input type="text" name="name" class="form-control mb-2" placeholder="Name" required>
-                        <input type="text" name="ic" class="form-control mb-2" placeholder="IC" required>
-                        <input type="text" name="gender" class="form-control mb-2" placeholder="Gender" required>
-                        <input type="text" name="kohort" class="form-control mb-2" placeholder="Kohort" required>
-                        <input type="text" name="class" class="form-control mb-2" placeholder="Class" required>
-                        <input type="number" name="merit_points" class="form-control mb-2" placeholder="Merit Points (default 100)">
+                        <input type="text" name="ic" class="form-control mb-2" placeholder="IC without '-'" required>
+                        <input type="text" name="gender" class="form-control mb-2" placeholder="Gender 'L' or 'P' " required>
+                        <input type="text" name="kohort" class="form-control mb-2" placeholder="Kohort exp: 2023" required>
+                        <input type="text" name="class" class="form-control mb-2" placeholder="Class exp: IPD" required>
+                        <input type="number" name="merit_points" class="form-control mb-2" placeholder="Merit Points (default 50)">
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="btn btn-primary">Save Student</button>
