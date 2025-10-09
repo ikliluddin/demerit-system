@@ -26,7 +26,7 @@
                                 type="text"
                                 id="contribution"
                                 name="contribution"
-                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm p-2"
                                 value="{{ old('contribution', $contribution->contribute_type) }}"
                                 required
                             >
@@ -44,7 +44,7 @@
                                 type="number"
                                 id="points"
                                 name="points"
-                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm p-2"
                                 value="{{ old('points', $contribution->merit) }}"
                                 required
                             >
@@ -54,13 +54,15 @@
                         </div>
 
                         <!-- Submit Button -->
-                        <div class="mt-6">
+                        <div class="mt-3 flex items-center justify-between">
                             <button
                                 type="submit"
                                 class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                             >
                                 Update Contribution
                             </button>
+
+                            <a href="{{ route('contribution') }}" class="btn btn-secondary">Back</a>
                         </div>
                     </form>
                 </div>

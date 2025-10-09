@@ -83,11 +83,13 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 mt-6">
             <div class="flex justify-between items-center">
                 <a href="{{ route('students') }}" class="btn btn-secondary">Back to List</a>
-                <form action="{{ route('students.remove', $student->id) }}" method="POST" onsubmit="return confirm('Are you sure want to remove {{ $student->name }} from student list?');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger">{{ __('Remove') }}</button>
-                </form>
+                @if (Auth::user() && Auth::user()->role === 'admin')
+                    <form action="{{ route('students.remove', $student->id) }}" method="POST" onsubmit="return confirm('Are you sure want to remove {{ $student->name }} from student list?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger">{{ __('Remove') }}</button>
+                    </form>
+                @endif
             </div>
         </div>
     </div>

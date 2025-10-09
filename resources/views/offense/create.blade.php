@@ -27,6 +27,8 @@
                             <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
                                 Add Offense
                             </button>
+
+                            <a href="{{ route('offense') }}" class="btn btn-secondary">Back</a>
                         </div>
                     </form>
                 </div>

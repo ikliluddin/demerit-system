@@ -57,7 +57,9 @@
                                     <th scope="col" class="text-center">{{ __('No.') }}</th>
                                     <th scope="col" class="text-center">{{ __('Offense') }}</th>
                                     <th scope="col" class="text-center">{{ __('Demerit Points') }}</th>
-                                    <th scope="col" class="text-center">{{ __('Action') }}</th>
+                                    @if (Auth::user() && Auth::user()->role === 'admin')
+                                        <th scope="col" class="text-center action-col">{{ __('Action') }}</th>
+                                    @endif
                                 </tr>
                             </thead>
                             <tbody id="offense-list">
@@ -66,20 +68,18 @@
                                         <td class="text-center">{{ $loop->iteration }}</td>
                                         <td class="text-center">{{ $offense->offense_type }}</td>
                                         <td class="text-center">{{ $offense->demerit }}</td>
-                                        <td class="text-center">
+                                        <td class="text-center action-col">
                                             <form class="" action="{{ route('offense.destroy', $offense) }}" method="POST" onsubmit="return confirm('{{ __('Are you sure you want to delete this offense?') }}');">
                                                 @csrf
                                                 @method('DELETE')
 
-                                                <button type="button" class="btn btn-primary">{{ __('Assign') }}</button>
-                                                
                                                 @if (Auth::user() && Auth::user()->role === 'admin')
                                                 
                                                     <a href="{{ route('offense.edit', $offense) }}">
                                                         <button type="button" class="btn btn-primary">{{ __('Edit') }}</button>
                                                     </a>
 
-                                                <button type="submit" class="btn btn-danger">{{ __('Delete') }}</button>
+                                                    <button type="submit" class="btn btn-danger">{{ __('Delete') }}</button>
 
                                                 @endif
                                             </form>
@@ -103,6 +103,10 @@
 
         #offenseTable, #offenseTable * {
             visibility: visible;
+        }
+
+        .action-col {
+            display: none;
         }
 
         #offenseTable {
