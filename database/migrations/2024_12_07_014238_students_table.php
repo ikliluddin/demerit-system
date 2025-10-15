@@ -13,7 +13,7 @@ return new class extends Migration
     {
         //
         Schema::create('students', function (Blueprint $table) {
-            $table->id('id')->autoIncrement();
+            $table->id('id');
             $table->string('name');
             $table->string('ic')->unique();
             $table->string('gender');

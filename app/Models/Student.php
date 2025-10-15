@@ -17,4 +17,14 @@ class Student extends Model
         'class',
         'merit_points',
     ];
+
+    public function offenseRecords()
+    {
+        return $this->hasMany(OffenseRecord::class);
+    }
+
+    public function contributionRecords()
+    {
+        return $this->hasMany(ContributionRecord::class);
+    }
 }

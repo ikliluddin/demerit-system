@@ -16,7 +16,6 @@ return new class extends Migration
             $table->id();
             $table->string('offense_type');
             $table->integer('demerit');
-            $table->rememberToken();
             $table->timestamps();
         });
     }

@@ -16,7 +16,6 @@ return new class extends Migration
             $table->id();
             $table->string('contribute_type');
             $table->integer('merit');
-            $table->rememberToken();
             $table->timestamps();
         });
     }

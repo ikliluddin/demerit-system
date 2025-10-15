@@ -10,23 +10,26 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        // Table for offense records
         Schema::create('offense_records', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
             $table->foreignId('offense_id')->constrained('offenses')->onDelete('cascade');
             $table->integer('demerit');
+            $table->text('description')->nullable();
+            $table->foreignId('created_by')->nullable()->constrained('users')->onDelete('set null');
             $table->timestamps();
         });
 
-        // Table for contribution records
         Schema::create('contribution_records', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
             $table->foreignId('contribution_id')->constrained('contributions')->onDelete('cascade');
             $table->integer('merit');
+            $table->text('description')->nullable();
+            $table->foreignId('created_by')->nullable()->constrained('users')->onDelete('set null');
             $table->timestamps();
         });
+
     }
 
     /**

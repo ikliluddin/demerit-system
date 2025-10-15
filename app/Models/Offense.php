@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Offense extends Model
 {
-    //
-    protected $fillable = [
-        'offense_type',
-        'demerit',
-    ];
+    use HasFactory;
+
+    protected $fillable = ['offense_type', 'demerit'];
+
+    public function records()
+    {
+        return $this->hasMany(OffenseRecord::class);
+    }
 }

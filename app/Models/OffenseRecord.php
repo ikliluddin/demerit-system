@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class OffenseRecord extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'student_id',
+        'offense_id',
+        'demerit',
+        'description',
+        'created_by',
+    ];
+
+    public function student()
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function offense()
+    {
+        return $this->belongsTo(Offense::class);
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+}
