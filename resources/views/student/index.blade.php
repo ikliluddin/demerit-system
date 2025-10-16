@@ -31,6 +31,11 @@
 
                         <div class="flex gap-2 items-center">
                             {{-- Add Student Dropdown --}}
+
+                            <button class="btn btn-primary" type="button">
+                                Assign
+                            </button>
+
                             @if (Auth::user() && Auth::user()->role === 'admin')
 
                                 <div class="dropdown">
