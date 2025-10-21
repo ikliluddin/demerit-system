@@ -3,6 +3,7 @@ use App\Http\Controllers\StudentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/students', [StudentController::class, 'index'])->name('students');
+Route::get('/students/ajax-list', [StudentController::class, 'ajaxList'])->name('students.ajax');
 Route::get('/students/{id}/{name}', [StudentController::class, 'show'])->name('students.show');
 
 Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])->group(function () {

@@ -13,31 +13,28 @@
                     {{-- Action Bar --}}
                     <div class="flex justify-between items-center pb-4 flex-wrap gap-4">
                         <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <form class="flex items-center gap-2 w-full sm:w-auto" method="GET" action="{{ route('students') }}">
+                            <form id="searchForm" class="flex items-center gap-2 w-full sm:w-auto" method="GET">
                                 @csrf
                                 <input 
                                     class="form-control rounded-lg w-full sm:w-96" 
                                     type="search" 
                                     name="search" 
-                                    placeholder="{{ __('Search by IC, Name or Class') }}" 
+                                    placeholder="{{ __('Search by IC, Name, Class or Kohort') }}"
                                     aria-label="Search" 
                                     value="{{ request('search') }}"> 
                                 <button class="btn btn-success" type="submit">Search</button>
                             </form>
-                            <a href="{{ route('students') }}">
-                                <button class="btn btn-success">All</button>
-                            </a>
+                            <button id="resetBtn" class="btn btn-success">All</button>
                         </div>
 
                         <div class="flex gap-2 items-center">
-                            {{-- Add Student Dropdown --}}
-
-                            <button class="btn btn-primary" type="button">
+                            {{-- Select Button --}}
+                            <button id="selectModeBtn" class="btn btn-primary" type="button">
                                 Select
                             </button>
 
+                            {{-- Add Student Dropdown --}}
                             @if (Auth::user() && Auth::user()->role === 'admin')
-
                                 <div class="dropdown">
                                     <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                         + Add Student
@@ -51,7 +48,6 @@
                                         </li>
                                     </ul>
                                 </div>
-
                             @endif
 
                             {{-- Actions Dropdown --}}
@@ -60,31 +56,10 @@
                                     Actions
                                 </button>
                                 <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" href="{{ route('students', ['sort' => 'asc']) }}">
-                                            Sort Ascending
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="{{ route('students', ['sort' => 'desc']) }}">
-                                            Sort Descending
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="{{ route('students', ['filter' => 'top10']) }}">
-                                            Top 10
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="{{ route('students', ['filter' => 'bottom10']) }}">
-                                            Bottom 10
-                                        </a>
-                                    </li>
-                                    {{-- <li>
-                                        <a class="dropdown-item" href="{{ route('students.groupByKohort') }}">
-                                            Group by Kohort
-                                        </a>
-                                    </li> --}}
+                                    <li><a class="dropdown-item sort-link" href="{{ route('students', ['sort' => 'asc']) }}">Sort Ascending</a></li>
+                                    <li><a class="dropdown-item sort-link" href="{{ route('students', ['sort' => 'desc']) }}">Sort Descending</a></li>
+                                    <li><a class="dropdown-item sort-link" href="{{ route('students', ['filter' => 'top10']) }}">Top 10</a></li>
+                                    <li><a class="dropdown-item sort-link" href="{{ route('students', ['filter' => 'bottom10']) }}">Bottom 10</a></li>
                                 </ul>
                             </div>
                         </div>
@@ -109,23 +84,8 @@
                                     <th scope="col" class="text-center action-col">Action</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                @foreach ($students as $student)
-                                    <tr>
-                                        <th scope="row" class="text-center">{{ $student->id }}</th>
-                                        <td class="text-center">{{ $student->name }}</td>
-                                        <td class="text-center">{{ $student->ic }}</td>
-                                        <td class="text-center">{{ $student->gender }}</td>
-                                        <td class="text-center">{{ $student->kohort }}</td>
-                                        <td class="text-center">{{ $student->class }}</td>
-                                        <td class="text-center">{{ $student->merit_points }}</td>
-                                        <td class="text-center action-col">    
-                                            <a href="{{ route('students.show', ['id' => $student->id, 'name' => urlencode($student->name)]) }}">
-                                                <button type="button" class="btn btn-primary" style="margin-bottom: 2px;">{{ __('More') }}</button>
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @endforeach
+                            <tbody id="studentTableBody">
+                                @include('student.partials.table-body', ['students' => $students])
                             </tbody>
                         </table>
                     </div>
@@ -148,7 +108,7 @@
                     <div class="modal-body">
                         <input type="text" name="name" class="form-control mb-2" placeholder="Name" required>
                         <input type="text" name="ic" class="form-control mb-2" placeholder="IC without '-'" required>
-                        <input type="text" name="gender" class="form-control mb-2" placeholder="Gender 'L' or 'P' " required>
+                        <input type="text" name="gender" class="form-control mb-2" placeholder="Gender 'L' or 'P'" required>
                         <input type="text" name="kohort" class="form-control mb-2" placeholder="Kohort exp: 2023" required>
                         <input type="text" name="class" class="form-control mb-2" placeholder="Class exp: IPD" required>
                         <input type="number" name="merit_points" class="form-control mb-2" placeholder="Merit Points (default 50)">
@@ -182,4 +142,125 @@
             </form>
         </div>
     </div>
+
+    {{-- SCRIPT --}}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const selectBtn = document.getElementById("selectModeBtn");
+            const searchForm = document.getElementById("searchForm");
+            const resetBtn = document.getElementById("resetBtn");
+            const tableBody = document.getElementById("studentTableBody");
+            let inSelectMode = false;
+            let selectedIds = new Set();
+
+            // Action buttons container
+            const actionContainer = document.createElement("div");
+            actionContainer.classList.add("flex", "gap-2", "items-center", "mt-3");
+            actionContainer.style.display = "none";
+
+            const assignBtn = document.createElement("button");
+            assignBtn.className = "btn btn-warning";
+            assignBtn.textContent = "Assign";
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "btn btn-danger";
+            deleteBtn.textContent = "Delete";
+
+            const selectAllBtn = document.createElement("button");
+            selectAllBtn.className = "btn btn-secondary";
+            selectAllBtn.textContent = "Select All";
+
+            actionContainer.append(selectAllBtn, assignBtn, deleteBtn);
+
+            const buttonGroup = selectBtn.closest("div.flex.gap-2.items-center");
+            buttonGroup.parentNode.insertBefore(actionContainer, buttonGroup.nextSibling);
+
+            // Toggle select mode
+            selectBtn.addEventListener("click", function () {
+                inSelectMode = !inSelectMode;
+                const rows = document.querySelectorAll("#userTable tbody tr");
+                selectedIds.clear();
+
+                if (inSelectMode) {
+                    selectBtn.textContent = "Cancel";
+                    actionContainer.style.display = "flex";
+                    rows.forEach(row => {
+                        const id = row.querySelector("th").textContent.trim();
+                        const checkbox = document.createElement("input");
+                        checkbox.type = "checkbox";
+                        checkbox.classList.add("row-select");
+                        checkbox.dataset.id = id;
+                        checkbox.addEventListener("change", function () {
+                            if (this.checked) selectedIds.add(this.dataset.id);
+                            else selectedIds.delete(this.dataset.id);
+                        });
+                        const firstCell = row.querySelector("th");
+                        if (!firstCell.querySelector(".row-select")) firstCell.prepend(checkbox);
+                    });
+                } else {
+                    selectBtn.textContent = "Select";
+                    actionContainer.style.display = "none";
+                    document.querySelectorAll(".row-select").forEach(c => c.remove());
+                }
+            });
+
+            // Select All button logic
+            selectAllBtn.addEventListener("click", function () {
+                const checkboxes = document.querySelectorAll(".row-select");
+                const allChecked = [...checkboxes].every(cb => cb.checked);
+                checkboxes.forEach(cb => {
+                    cb.checked = !allChecked;
+                    if (cb.checked) selectedIds.add(cb.dataset.id);
+                    else selectedIds.delete(cb.dataset.id);
+                });
+            });
+
+            assignBtn.addEventListener("click", function () {
+                if (selectedIds.size === 0) return alert("Please select at least one student.");
+                alert("Assign clicked for IDs: " + Array.from(selectedIds).join(", "));
+            });
+
+            deleteBtn.addEventListener("click", function () {
+                if (selectedIds.size === 0) return alert("Please select at least one student.");
+                if (confirm("Are you sure you want to delete selected students?")) {
+                    alert("Delete clicked for IDs: " + Array.from(selectedIds).join(", "));
+                }
+            });
+
+            // --- AJAX Search ---
+            searchForm.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                const params = new URLSearchParams(new FormData(this));
+                const response = await fetch("{{ route('students.ajax') }}?" + params.toString(), {
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                const html = await response.text();
+                console.log(html); // debug
+                tableBody.innerHTML = html;
+            });
+
+            // Reset Button
+            resetBtn.addEventListener("click", async function () {
+                const response = await fetch("{{ route('students.ajax') }}", {
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+                const html = await response.text();
+                tableBody.innerHTML = html;
+            });
+
+            // AJAX Sort / Filter
+            document.querySelectorAll(".sort-link").forEach(link => {
+                link.addEventListener("click", async function (e) {
+                    e.preventDefault();
+                    const url = new URL(this.href);
+                    const response = await fetch("{{ route('students.ajax') }}?" + url.searchParams.toString(), {
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    });
+                    const html = await response.text();
+                    tableBody.innerHTML = html;
+                });
+            });
+        });
+    </script>
 </x-app-layout>

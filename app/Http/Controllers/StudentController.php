@@ -8,36 +8,58 @@ use App\Models\Student;
 
 class StudentController extends Controller
 {
-    //
     public function index(Request $request)
     {
-        $query = Student::query();
+        $query = Student::query(); 
 
-        // Search
-        if ($request->has('search') && !empty($request->search)) {
-            $searchTerm = $request->search;
-            $query->where(function ($subQuery) use ($searchTerm) {
-                $subQuery->where('ic', 'like', '%' . $searchTerm . '%')
-                        ->orWhere('name', 'like', '%' . $searchTerm . '%')
-                        ->orWhere('class', 'like', '%' . $searchTerm . '%');
+        if ($request->has('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                ->orWhere('ic', 'like', "%{$search}%")
+                ->orWhere('class', 'like', "%{$search}%")
+                ->orWhere('kohort', 'like', "%{$search}%");
             });
         }
 
-        // Sorting & Filtering
         if ($request->has('sort')) {
-            $query->orderBy('merit_points', $request->sort);
-        }
-
-        if ($request->filter == 'top10') {
-            $query->orderBy('merit_points', 'desc')->limit(10);
-        } elseif ($request->filter == 'bottom10') {
-            $query->orderBy('merit_points', 'asc')->limit(10);
+            $query->orderBy('name', $request->sort === 'desc' ? 'desc' : 'asc');
         }
 
         $students = $query->get();
         $count = $students->count();
 
+        // kalau AJAX request, bagi balik partial view je
+        if ($request->ajax()) {
+            return view('student.partials.table-body', compact('students'))->render();
+        }
+
+        // kalau normal, bagi view penuh
         return view('student.index', compact('students', 'count'));
+    }
+
+    public function ajaxList(Request $request)
+    {
+        $query = Student::query();
+
+        if ($request->search) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                ->orWhere('ic', 'like', "%{$search}%")
+                ->orWhere('class', 'like', "%{$search}%")
+                ->orWhere('kohort', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->sort === 'asc' || $request->sort === 'desc') {
+            $query->orderBy('name', $request->sort);
+        }
+
+        $students = $query->get();
+
+        // return partial view sahaja
+        return response()->view('student.partials.table-body', compact('students'));
     }
 
     public function show($id, $name)
@@ -57,7 +79,7 @@ class StudentController extends Controller
             'kohort' => $student->kohort,
             'class' => $student->class,
             'merit_points' => $student->merit_points,
-            'removed_by' => auth()->id(), // Assuming you have a user authentication system
+            'removed_by' => auth()->id(),
             'created_at' => now(),
             'updated_at' => now()
         ]);
@@ -74,13 +96,13 @@ class StudentController extends Controller
         ]);
 
         if (($handle = fopen($request->file('file'), 'r')) !== false) {
-            $header = fgetcsv($handle); // ambil nama column dari header CSV
+            $header = fgetcsv($handle);
 
             while (($row = fgetcsv($handle)) !== false) {
                 $data = array_combine($header, $row);
 
                 Student::updateOrCreate(
-                    ['ic' => $data['ic']], // unik ikut IC
+                    ['ic' => $data['ic']], // ni ikut ic
                     [
                         'name'   => $data['name'],
                         'gender' => $data['gender'],
