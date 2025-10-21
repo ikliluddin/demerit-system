@@ -33,7 +33,7 @@
                             {{-- Add Student Dropdown --}}
 
                             <button class="btn btn-primary" type="button">
-                                Assign
+                                Select
                             </button>
 
                             @if (Auth::user() && Auth::user()->role === 'admin')
@@ -60,11 +60,31 @@
                                     Actions
                                 </button>
                                 <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="{{ route('students', ['sort' => 'asc']) }}">Sort Ascending</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('students', ['sort' => 'desc']) }}">Sort Descending</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('students', ['filter' => 'top10']) }}">Top 10</a></li>
-                                    <li><a class="dropdown-item" href="{{ route('students', ['filter' => 'bottom10']) }}">Bottom 10</a></li>
-                                    {{-- <li><a class="dropdown-item" href="{{ route('students.groupByKohort') }}">Group by Kohort</a></li> --}}
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('students', ['sort' => 'asc']) }}">
+                                            Sort Ascending
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('students', ['sort' => 'desc']) }}">
+                                            Sort Descending
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('students', ['filter' => 'top10']) }}">
+                                            Top 10
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ route('students', ['filter' => 'bottom10']) }}">
+                                            Bottom 10
+                                        </a>
+                                    </li>
+                                    {{-- <li>
+                                        <a class="dropdown-item" href="{{ route('students.groupByKohort') }}">
+                                            Group by Kohort
+                                        </a>
+                                    </li> --}}
                                 </ul>
                             </div>
                         </div>
