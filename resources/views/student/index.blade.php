@@ -66,7 +66,7 @@
                     </div>
 
                     <div class="flex justify-between items-center pb-4 flex-wrap gap-4">
-                        <span class="text-gray-600">{{ $count }} Result Shown</span>
+                        <span id="countDisplay" class="text-gray-600">{{ $count }} Result Shown</span>
                     </div>
 
                     {{-- Table --}}
@@ -143,17 +143,18 @@
         </div>
     </div>
 
-    {{-- SCRIPT --}}
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             const selectBtn = document.getElementById("selectModeBtn");
             const searchForm = document.getElementById("searchForm");
             const resetBtn = document.getElementById("resetBtn");
             const tableBody = document.getElementById("studentTableBody");
+            const countDisplay = document.getElementById("countDisplay");
             let inSelectMode = false;
             let selectedIds = new Set();
 
-            // Action buttons container
+            console.log('Script loaded');
+
             const actionContainer = document.createElement("div");
             actionContainer.classList.add("flex", "gap-2", "items-center", "mt-3");
             actionContainer.style.display = "none";
@@ -175,44 +176,105 @@
             const buttonGroup = selectBtn.closest("div.flex.gap-2.items-center");
             buttonGroup.parentNode.insertBefore(actionContainer, buttonGroup.nextSibling);
 
-            // Toggle select mode
+            function updateCountDisplay(count) {
+                console.log('updateCountDisplay called - count:', count, 'selected:', selectedIds.size, 'inSelectMode:', inSelectMode);
+                if (inSelectMode) {
+                    countDisplay.textContent = `${count} Result Shown - ${selectedIds.size} Selected`;
+                } else {
+                    countDisplay.textContent = `${count} Result Shown`;
+                }
+            }
+
+            function addCheckboxes() {
+                console.log('addCheckboxes called, inSelectMode:', inSelectMode);
+                const rows = document.querySelectorAll("#userTable tbody tr");
+                console.log('Rows found:', rows.length);
+                
+                rows.forEach(row => {
+                    const firstCell = row.querySelector("th");
+                    if (!firstCell) {
+                        console.log('No th found in row, skipping');
+                        return;
+                    }
+                    
+                    const id = firstCell.textContent.trim();
+                    console.log('Processing row with ID:', id);
+                    
+                    if (firstCell.querySelector(".row-select")) {
+                        console.log('Checkbox already exists for ID:', id);
+                        return;
+                    }
+                    
+                    const checkbox = document.createElement("input");
+                    checkbox.type = "checkbox";
+                    checkbox.classList.add("row-select");
+                    checkbox.dataset.id = id;
+                    
+                    if (selectedIds.has(id)) {
+                        checkbox.checked = true;
+                        console.log('Restored checked state for ID:', id);
+                    }
+                    
+                    checkbox.addEventListener("change", function () {
+                        if (this.checked) {
+                            selectedIds.add(this.dataset.id);
+                        } else {
+                            selectedIds.delete(this.dataset.id);
+                        }
+                        console.log('Selection changed. selectedIds:', Array.from(selectedIds));
+                        updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
+                    });
+                    
+                    firstCell.prepend(checkbox);
+                    console.log('Checkbox added for ID:', id);
+                });
+            }
+
+            function removeCheckboxes() {
+                const checkboxes = document.querySelectorAll(".row-select");
+                console.log('Removing', checkboxes.length, 'checkboxes');
+                checkboxes.forEach(c => c.remove());
+            }
+
             selectBtn.addEventListener("click", function () {
                 inSelectMode = !inSelectMode;
-                const rows = document.querySelectorAll("#userTable tbody tr");
-                selectedIds.clear();
+                console.log('=== SELECT MODE TOGGLED ===');
+                console.log('New inSelectMode value:', inSelectMode);
+                const currentCount = document.querySelectorAll("#userTable tbody tr").length;
+                console.log('Current row count:', currentCount);
 
                 if (inSelectMode) {
                     selectBtn.textContent = "Cancel";
                     actionContainer.style.display = "flex";
-                    rows.forEach(row => {
-                        const id = row.querySelector("th").textContent.trim();
-                        const checkbox = document.createElement("input");
-                        checkbox.type = "checkbox";
-                        checkbox.classList.add("row-select");
-                        checkbox.dataset.id = id;
-                        checkbox.addEventListener("change", function () {
-                            if (this.checked) selectedIds.add(this.dataset.id);
-                            else selectedIds.delete(this.dataset.id);
-                        });
-                        const firstCell = row.querySelector("th");
-                        if (!firstCell.querySelector(".row-select")) firstCell.prepend(checkbox);
-                    });
+                    console.log('Entering select mode - adding checkboxes');
+                    addCheckboxes();
                 } else {
                     selectBtn.textContent = "Select";
                     actionContainer.style.display = "none";
-                    document.querySelectorAll(".row-select").forEach(c => c.remove());
+                    removeCheckboxes();
+                    selectedIds.clear();
+                    console.log('Exiting select mode - cleared selections');
                 }
+                
+                updateCountDisplay(currentCount);
             });
 
-            // Select All button logic
             selectAllBtn.addEventListener("click", function () {
                 const checkboxes = document.querySelectorAll(".row-select");
                 const allChecked = [...checkboxes].every(cb => cb.checked);
+                console.log('Select All clicked. All checked?', allChecked);
+                
                 checkboxes.forEach(cb => {
                     cb.checked = !allChecked;
-                    if (cb.checked) selectedIds.add(cb.dataset.id);
-                    else selectedIds.delete(cb.dataset.id);
+                    if (cb.checked) {
+                        selectedIds.add(cb.dataset.id);
+                    } else {
+                        selectedIds.delete(cb.dataset.id);
+                    }
                 });
+                
+                console.log('After Select All, selectedIds:', Array.from(selectedIds));
+                updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
             });
 
             assignBtn.addEventListener("click", function () {
@@ -227,40 +289,143 @@
                 }
             });
 
-            // --- AJAX Search ---
+            // --- AJAX ---
             searchForm.addEventListener("submit", async function (e) {
                 e.preventDefault();
+                console.log('=== SEARCH SUBMITTED ===');
+                console.log('inSelectMode before search:', inSelectMode);
+                
                 const params = new URLSearchParams(new FormData(this));
-                const response = await fetch("{{ route('students.ajax') }}?" + params.toString(), {
-                    headers: { "X-Requested-With": "XMLHttpRequest" }
-                });
+                const url = "/students/ajax?" + params.toString();
+                console.log('Fetching URL:', url);
+                
+                try {
+                    const response = await fetch(url, {
+                        headers: { 
+                            "X-Requested-With": "XMLHttpRequest",
+                            "Accept": "application/json"
+                        }
+                    });
 
-                const html = await response.text();
-                console.log(html); // debug
-                tableBody.innerHTML = html;
+                    console.log('Response status:', response.status);
+                    console.log('Response headers:', response.headers.get('content-type'));
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    console.log('Search data received:', data);
+                    console.log('HTML length:', data.html ? data.html.length : 0);
+                    console.log('Count:', data.count);
+                    
+                    tableBody.innerHTML = data.html;
+                    console.log('Table body updated');
+                    
+                    // Check select mode AFTER updating table
+                    console.log('Checking if need to re-add checkboxes. inSelectMode:', inSelectMode);
+                    if (inSelectMode) {
+                        console.log('Re-adding checkboxes after search');
+                        // Small delay to ensure DOM is updated
+                        setTimeout(() => {
+                            addCheckboxes();
+                        }, 50);
+                    }
+                    
+                    updateCountDisplay(data.count);
+                } catch (error) {
+                    console.error('=== SEARCH ERROR ===');
+                    console.error('Error details:', error);
+                    alert('Error fetching data: ' + error.message);
+                }
             });
 
-            // Reset Button
             resetBtn.addEventListener("click", async function () {
-                const response = await fetch("{{ route('students.ajax') }}", {
-                    headers: { "X-Requested-With": "XMLHttpRequest" }
-                });
-                const html = await response.text();
-                tableBody.innerHTML = html;
+                console.log('=== RESET CLICKED ===');
+                console.log('inSelectMode:', inSelectMode);
+                
+                try {
+                    const response = await fetch("/students/ajax", {
+                        headers: { 
+                            "X-Requested-With": "XMLHttpRequest",
+                            "Accept": "application/json"
+                        }
+                    });
+                    
+                    console.log('Reset response status:', response.status);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    console.log('Reset data received:', data);
+                    tableBody.innerHTML = data.html;
+                    
+                    if (inSelectMode) {
+                        console.log('Re-adding checkboxes after reset');
+                        setTimeout(() => {
+                            addCheckboxes();
+                        }, 50);
+                    }
+                    
+                    updateCountDisplay(data.count);
+                } catch (error) {
+                    console.error('=== RESET ERROR ===');
+                    console.error('Error details:', error);
+                    alert('Error fetching data: ' + error.message);
+                }
             });
 
-            // AJAX Sort / Filter
             document.querySelectorAll(".sort-link").forEach(link => {
                 link.addEventListener("click", async function (e) {
                     e.preventDefault();
+                    console.log('=== SORT/FILTER CLICKED ===');
+                    console.log('Link href:', this.href);
+                    console.log('inSelectMode:', inSelectMode);
+                    
                     const url = new URL(this.href);
-                    const response = await fetch("{{ route('students.ajax') }}?" + url.searchParams.toString(), {
-                        headers: { "X-Requested-With": "XMLHttpRequest" }
-                    });
-                    const html = await response.text();
-                    tableBody.innerHTML = html;
+                    const fetchUrl = "/students/ajax?" + url.searchParams.toString();
+                    console.log('Fetching:', fetchUrl);
+                    
+                    try {
+                        const response = await fetch(fetchUrl, {
+                            headers: { 
+                                "X-Requested-With": "XMLHttpRequest",
+                                "Accept": "application/json"
+                            }
+                        });
+                        
+                        console.log('Sort response status:', response.status);
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        
+                        const data = await response.json();
+                        console.log('Sort data received:', data);
+                        tableBody.innerHTML = data.html;
+                        
+                        if (inSelectMode) {
+                            console.log('Re-adding checkboxes after sort');
+                            setTimeout(() => {
+                                addCheckboxes();
+                            }, 50);
+                        }
+                        
+                        updateCountDisplay(data.count);
+                    } catch (error) {
+                        console.error('=== SORT ERROR ===');
+                        console.error('Error details:', error);
+                        alert('Error fetching data: ' + error.message);
+                    }
                 });
             });
+
+            console.log('=== INITIAL PAGE LOAD ===');
+            const initialCount = document.querySelectorAll("#userTable tbody tr").length;
+            console.log('Initial row count:', initialCount);
+            updateCountDisplay(initialCount);
         });
     </script>
 </x-app-layout>

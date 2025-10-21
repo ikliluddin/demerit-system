@@ -29,21 +29,27 @@ class StudentController extends Controller
         $students = $query->get();
         $count = $students->count();
 
-        // kalau AJAX request, bagi balik partial view je
+        // 🟢 kalau AJAX request, bagi balik JSON (bukan HTML terus)
         if ($request->ajax()) {
-            return view('student.partials.table-body', compact('students'))->render();
+            return response()->json([
+                'html' => view('student.partials.table-body', compact('students'))->render(),
+                'count' => $count,
+            ]);
         }
 
-        // kalau normal, bagi view penuh
+        // kalau normal request, bagi view penuh
         return view('student.index', compact('students', 'count'));
     }
 
     public function ajaxList(Request $request)
     {
+        $search = $request->input('search');
+        $sort = $request->input('sort');
+        $filter = $request->input('filter');
+
         $query = Student::query();
 
-        if ($request->search) {
-            $search = $request->search;
+        if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                 ->orWhere('ic', 'like', "%{$search}%")
@@ -52,14 +58,19 @@ class StudentController extends Controller
             });
         }
 
-        if ($request->sort === 'asc' || $request->sort === 'desc') {
-            $query->orderBy('name', $request->sort);
-        }
+        if ($sort === 'asc') $query->orderBy('name', 'asc');
+        if ($sort === 'desc') $query->orderBy('name', 'desc');
+        if ($filter === 'top10') $query->orderBy('merit_points', 'desc')->limit(10);
+        if ($filter === 'bottom10') $query->orderBy('merit_points', 'asc')->limit(10);
 
         $students = $query->get();
+        $count = $students->count();
 
-        // return partial view sahaja
-        return response()->view('student.partials.table-body', compact('students'));
+        // Return JSON (so JS fetch boleh guna data.json())
+        return response()->json([
+            'html' => view('student.partials.table-body', compact('students'))->render(),
+            'count' => $count,
+        ]);
     }
 
     public function show($id, $name)
