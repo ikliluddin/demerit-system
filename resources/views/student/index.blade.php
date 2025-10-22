@@ -152,12 +152,21 @@
             const countDisplay = document.getElementById("countDisplay");
             let inSelectMode = false;
             let selectedIds = new Set();
+            let showingSelectedOnly = false;
+            let allRowsData = []; // Store all rows data
 
-            console.log('Script loaded');
-
+            // Action buttons container
             const actionContainer = document.createElement("div");
             actionContainer.classList.add("flex", "gap-2", "items-center", "mt-3");
             actionContainer.style.display = "none";
+
+            const selectAllBtn = document.createElement("button");
+            selectAllBtn.className = "btn btn-secondary";
+            selectAllBtn.textContent = "Select All";
+
+            const showSelectedBtn = document.createElement("button");
+            showSelectedBtn.className = "btn btn-info";
+            showSelectedBtn.textContent = "Show Selected";
 
             const assignBtn = document.createElement("button");
             assignBtn.className = "btn btn-warning";
@@ -167,17 +176,21 @@
             deleteBtn.className = "btn btn-danger";
             deleteBtn.textContent = "Delete";
 
-            const selectAllBtn = document.createElement("button");
-            selectAllBtn.className = "btn btn-secondary";
-            selectAllBtn.textContent = "Select All";
-
-            actionContainer.append(selectAllBtn, assignBtn, deleteBtn);
+            actionContainer.append(selectAllBtn, showSelectedBtn, assignBtn, deleteBtn);
 
             const buttonGroup = selectBtn.closest("div.flex.gap-2.items-center");
             buttonGroup.parentNode.insertBefore(actionContainer, buttonGroup.nextSibling);
 
+            // Save all rows to memory
+            function saveAllRows() {
+                const rows = document.querySelectorAll("#userTable tbody tr");
+                allRowsData = Array.from(rows).map(row => ({
+                    id: row.querySelector("th")?.textContent.trim(),
+                    html: row.outerHTML
+                }));
+            }
+
             function updateCountDisplay(count) {
-                console.log('updateCountDisplay called - count:', count, 'selected:', selectedIds.size, 'inSelectMode:', inSelectMode);
                 if (inSelectMode) {
                     countDisplay.textContent = `${count} Result Shown - ${selectedIds.size} Selected`;
                 } else {
@@ -186,24 +199,15 @@
             }
 
             function addCheckboxes() {
-                console.log('addCheckboxes called, inSelectMode:', inSelectMode);
                 const rows = document.querySelectorAll("#userTable tbody tr");
-                console.log('Rows found:', rows.length);
                 
                 rows.forEach(row => {
                     const firstCell = row.querySelector("th");
-                    if (!firstCell) {
-                        console.log('No th found in row, skipping');
-                        return;
-                    }
+                    if (!firstCell) return;
                     
                     const id = firstCell.textContent.trim();
-                    console.log('Processing row with ID:', id);
                     
-                    if (firstCell.querySelector(".row-select")) {
-                        console.log('Checkbox already exists for ID:', id);
-                        return;
-                    }
+                    if (firstCell.querySelector(".row-select")) return;
                     
                     const checkbox = document.createElement("input");
                     checkbox.type = "checkbox";
@@ -212,7 +216,6 @@
                     
                     if (selectedIds.has(id)) {
                         checkbox.checked = true;
-                        console.log('Restored checked state for ID:', id);
                     }
                     
                     checkbox.addEventListener("change", function () {
@@ -221,48 +224,99 @@
                         } else {
                             selectedIds.delete(this.dataset.id);
                         }
-                        console.log('Selection changed. selectedIds:', Array.from(selectedIds));
-                        updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
+                        const visibleRows = document.querySelectorAll("#userTable tbody tr").length;
+                        updateCountDisplay(visibleRows);
+                        
+                        // Update Show Selected button text
+                        updateShowSelectedButton();
                     });
                     
                     firstCell.prepend(checkbox);
-                    console.log('Checkbox added for ID:', id);
+                    
+                    // 🟢 BARU: Click row to toggle checkbox
+                    row.style.cursor = "pointer";
+                    row.addEventListener("click", function(e) {
+                        // Jangan trigger kalau click pada button "More" atau checkbox sendiri
+                        if (e.target.tagName === "BUTTON" || 
+                            e.target.tagName === "A" || 
+                            e.target.classList.contains("row-select") ||
+                            e.target.closest("button") ||
+                            e.target.closest("a")) {
+                            return;
+                        }
+                        
+                        // Toggle checkbox
+                        checkbox.checked = !checkbox.checked;
+                        
+                        // Trigger change event
+                        if (checkbox.checked) {
+                            selectedIds.add(checkbox.dataset.id);
+                        } else {
+                            selectedIds.delete(checkbox.dataset.id);
+                        }
+                        
+                        const visibleRows = document.querySelectorAll("#userTable tbody tr").length;
+                        updateCountDisplay(visibleRows);
+                        updateShowSelectedButton();
+                    });
+                    
+                    // Visual feedback on hover
+                    row.addEventListener("mouseenter", function() {
+                        if (inSelectMode) {
+                            this.style.backgroundColor = "#f0f8ff";
+                        }
+                    });
+                    
+                    row.addEventListener("mouseleave", function() {
+                        this.style.backgroundColor = "";
+                    });
                 });
             }
 
             function removeCheckboxes() {
                 const checkboxes = document.querySelectorAll(".row-select");
-                console.log('Removing', checkboxes.length, 'checkboxes');
                 checkboxes.forEach(c => c.remove());
             }
 
+            function updateShowSelectedButton() {
+                if (selectedIds.size > 0) {
+                    showSelectedBtn.textContent = `Show Selected (${selectedIds.size})`;
+                    showSelectedBtn.disabled = false;
+                } else {
+                    showSelectedBtn.textContent = "Show Selected";
+                    showSelectedBtn.disabled = true;
+                }
+            }
+
+            // Toggle select mode
             selectBtn.addEventListener("click", function () {
                 inSelectMode = !inSelectMode;
-                console.log('=== SELECT MODE TOGGLED ===');
-                console.log('New inSelectMode value:', inSelectMode);
                 const currentCount = document.querySelectorAll("#userTable tbody tr").length;
-                console.log('Current row count:', currentCount);
 
                 if (inSelectMode) {
                     selectBtn.textContent = "Cancel";
                     actionContainer.style.display = "flex";
-                    console.log('Entering select mode - adding checkboxes');
+                    saveAllRows(); // Save all rows when entering select mode
                     addCheckboxes();
+                    updateShowSelectedButton();
                 } else {
                     selectBtn.textContent = "Select";
                     actionContainer.style.display = "none";
                     removeCheckboxes();
                     selectedIds.clear();
-                    console.log('Exiting select mode - cleared selections');
+                    showingSelectedOnly = false;
+                    showSelectedBtn.textContent = "Show Selected";
+                    showSelectedBtn.classList.remove("btn-warning");
+                    showSelectedBtn.classList.add("btn-info");
                 }
                 
                 updateCountDisplay(currentCount);
             });
 
+            // Select All button
             selectAllBtn.addEventListener("click", function () {
                 const checkboxes = document.querySelectorAll(".row-select");
                 const allChecked = [...checkboxes].every(cb => cb.checked);
-                console.log('Select All clicked. All checked?', allChecked);
                 
                 checkboxes.forEach(cb => {
                     cb.checked = !allChecked;
@@ -273,8 +327,46 @@
                     }
                 });
                 
-                console.log('After Select All, selectedIds:', Array.from(selectedIds));
-                updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
+                const visibleRows = document.querySelectorAll("#userTable tbody tr").length;
+                updateCountDisplay(visibleRows);
+                updateShowSelectedButton();
+            });
+
+            // Show Selected button
+            showSelectedBtn.addEventListener("click", function () {
+                if (selectedIds.size === 0) {
+                    alert("Please select at least one student first.");
+                    return;
+                }
+
+                if (!showingSelectedOnly) {
+                    // Show only selected
+                    const rows = document.querySelectorAll("#userTable tbody tr");
+                    rows.forEach(row => {
+                        const id = row.querySelector("th")?.textContent.trim();
+                        if (!selectedIds.has(id)) {
+                            row.style.display = "none";
+                        }
+                    });
+                    showingSelectedOnly = true;
+                    showSelectedBtn.textContent = "Show All";
+                    showSelectedBtn.classList.remove("btn-info");
+                    showSelectedBtn.classList.add("btn-warning");
+                    
+                    updateCountDisplay(selectedIds.size);
+                } else {
+                    // Show all
+                    const rows = document.querySelectorAll("#userTable tbody tr");
+                    rows.forEach(row => {
+                        row.style.display = "";
+                    });
+                    showingSelectedOnly = false;
+                    showSelectedBtn.textContent = `Show Selected (${selectedIds.size})`;
+                    showSelectedBtn.classList.remove("btn-warning");
+                    showSelectedBtn.classList.add("btn-info");
+                    
+                    updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
+                }
             });
 
             assignBtn.addEventListener("click", function () {
@@ -289,15 +381,12 @@
                 }
             });
 
-            // --- AJAX ---
+            // AJAX Search
             searchForm.addEventListener("submit", async function (e) {
                 e.preventDefault();
-                console.log('=== SEARCH SUBMITTED ===');
-                console.log('inSelectMode before search:', inSelectMode);
                 
                 const params = new URLSearchParams(new FormData(this));
                 const url = "/students/ajax?" + params.toString();
-                console.log('Fetching URL:', url);
                 
                 try {
                     const response = await fetch(url, {
@@ -307,43 +396,31 @@
                         }
                     });
 
-                    console.log('Response status:', response.status);
-                    console.log('Response headers:', response.headers.get('content-type'));
-
                     if (!response.ok) {
                         throw new Error(`HTTP error! status: ${response.status}`);
                     }
 
                     const data = await response.json();
-                    console.log('Search data received:', data);
-                    console.log('HTML length:', data.html ? data.html.length : 0);
-                    console.log('Count:', data.count);
-                    
                     tableBody.innerHTML = data.html;
-                    console.log('Table body updated');
+                    showingSelectedOnly = false;
                     
-                    // Check select mode AFTER updating table
-                    console.log('Checking if need to re-add checkboxes. inSelectMode:', inSelectMode);
                     if (inSelectMode) {
-                        console.log('Re-adding checkboxes after search');
-                        // Small delay to ensure DOM is updated
+                        saveAllRows();
                         setTimeout(() => {
                             addCheckboxes();
+                            updateShowSelectedButton();
                         }, 50);
                     }
                     
                     updateCountDisplay(data.count);
                 } catch (error) {
-                    console.error('=== SEARCH ERROR ===');
-                    console.error('Error details:', error);
+                    console.error('Search error:', error);
                     alert('Error fetching data: ' + error.message);
                 }
             });
 
+            // Reset Button
             resetBtn.addEventListener("click", async function () {
-                console.log('=== RESET CLICKED ===');
-                console.log('inSelectMode:', inSelectMode);
-                
                 try {
                     const response = await fetch("/students/ajax", {
                         headers: { 
@@ -351,42 +428,37 @@
                             "Accept": "application/json"
                         }
                     });
-                    
-                    console.log('Reset response status:', response.status);
 
                     if (!response.ok) {
                         throw new Error(`HTTP error! status: ${response.status}`);
                     }
                     
                     const data = await response.json();
-                    console.log('Reset data received:', data);
                     tableBody.innerHTML = data.html;
+                    showingSelectedOnly = false;
                     
                     if (inSelectMode) {
-                        console.log('Re-adding checkboxes after reset');
+                        saveAllRows();
                         setTimeout(() => {
                             addCheckboxes();
+                            updateShowSelectedButton();
                         }, 50);
                     }
                     
                     updateCountDisplay(data.count);
                 } catch (error) {
-                    console.error('=== RESET ERROR ===');
-                    console.error('Error details:', error);
+                    console.error('Reset error:', error);
                     alert('Error fetching data: ' + error.message);
                 }
             });
 
+            // AJAX Sort / Filter
             document.querySelectorAll(".sort-link").forEach(link => {
                 link.addEventListener("click", async function (e) {
                     e.preventDefault();
-                    console.log('=== SORT/FILTER CLICKED ===');
-                    console.log('Link href:', this.href);
-                    console.log('inSelectMode:', inSelectMode);
                     
                     const url = new URL(this.href);
                     const fetchUrl = "/students/ajax?" + url.searchParams.toString();
-                    console.log('Fetching:', fetchUrl);
                     
                     try {
                         const response = await fetch(fetchUrl, {
@@ -395,37 +467,35 @@
                                 "Accept": "application/json"
                             }
                         });
-                        
-                        console.log('Sort response status:', response.status);
 
                         if (!response.ok) {
                             throw new Error(`HTTP error! status: ${response.status}`);
                         }
                         
                         const data = await response.json();
-                        console.log('Sort data received:', data);
                         tableBody.innerHTML = data.html;
+                        showingSelectedOnly = false;
                         
                         if (inSelectMode) {
-                            console.log('Re-adding checkboxes after sort');
+                            saveAllRows();
                             setTimeout(() => {
                                 addCheckboxes();
+                                updateShowSelectedButton();
                             }, 50);
                         }
                         
                         updateCountDisplay(data.count);
                     } catch (error) {
-                        console.error('=== SORT ERROR ===');
-                        console.error('Error details:', error);
+                        console.error('Sort error:', error);
                         alert('Error fetching data: ' + error.message);
                     }
                 });
             });
 
-            console.log('=== INITIAL PAGE LOAD ===');
+            // Initial setup
             const initialCount = document.querySelectorAll("#userTable tbody tr").length;
-            console.log('Initial row count:', initialCount);
             updateCountDisplay(initialCount);
+            updateShowSelectedButton();
         });
     </script>
 </x-app-layout>
