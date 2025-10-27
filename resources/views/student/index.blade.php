@@ -174,7 +174,7 @@
 
             const deleteBtn = document.createElement("button");
             deleteBtn.className = "btn btn-danger";
-            deleteBtn.textContent = "Delete";
+            deleteBtn.textContent = "Remove";
 
             actionContainer.append(selectAllBtn, showSelectedBtn, assignBtn, deleteBtn);
 
@@ -452,7 +452,7 @@
                 }
             });
 
-            // AJAX Sort / Filter
+            // filter pakai ajax
             document.querySelectorAll(".sort-link").forEach(link => {
                 link.addEventListener("click", async function (e) {
                     e.preventDefault();
