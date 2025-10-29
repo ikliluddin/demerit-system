@@ -52,13 +52,13 @@
                         {{ __('Offense') }}
                     </x-nav-link>
 
-                    @if (Auth::user() && Auth::user()->role === 'admin')
+                    {{-- @if (Auth::user() && Auth::user()->role === 'admin')
 
                         <x-nav-link :href="route('settings')" :active="request()->routeIs('settings')">
                             {{ __('System Settings') }}
                         </x-nav-link>
 
-                    @endif
+                    @endif --}}
                 </div>
             </div>
 
@@ -151,7 +151,7 @@
                 {{ __('Offense') }}
             </x-responsive-nav-link>
 
-            @if (Auth::user() && Auth::user()->role === 'admin')
+            {{-- @if (Auth::user() && Auth::user()->role === 'admin')
 
                 <x-responsive-nav-link 
                 :href="route('settings')" 
@@ -160,7 +160,7 @@
                     {{ __('System Settings') }}
                 </x-responsive-nav-link>
 
-            @endif
+            @endif --}}
         </div>
 
         <!-- Responsive Settings Options -->

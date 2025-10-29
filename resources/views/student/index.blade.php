@@ -143,6 +143,40 @@
         </div>
     </div>
 
+    <!-- Assign Modal -->
+    <div class="modal fade" id="assignModal" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="assignForm">
+            @csrf
+            <div class="modal-content">
+                <div class="modal-header">
+                <h5 class="modal-title" id="assignModalLabel">Assign To Students</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                <div class="mb-3">
+                    <label for="assignType" class="form-label">Type</label>
+                    <select id="assignType" class="form-select" required>
+                    <option value="">-- Choose Type --</option>
+                    <option value="contribution">Contribution</option>
+                    <option value="offense">Offense</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="assignItem" class="form-label">Select Item</label>
+                    <select id="assignItem" class="form-select" required>
+                    <option value="">-- Select Item --</option>
+                    </select>
+                </div>
+                </div>
+                <div class="modal-footer">
+                <button type="submit" class="btn btn-primary">Confirm</button>
+                </div>
+            </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             const selectBtn = document.getElementById("selectModeBtn");
