@@ -405,7 +405,9 @@
 
             assignBtn.addEventListener("click", function () {
                 if (selectedIds.size === 0) return alert("Please select at least one student.");
-                alert("Assign clicked for IDs: " + Array.from(selectedIds).join(", "));
+
+                const ids = Array.from(selectedIds).join(",");
+                window.location.href = `/assign/select?ids=${ids}`;
             });
 
             deleteBtn.addEventListener("click", function () {

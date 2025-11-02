@@ -30,3 +30,4 @@ require __DIR__.'/student.php';
 require __DIR__.'/setting.php';
 require __DIR__.'/contribute.php';
 require __DIR__.'/assign.php';
+require __DIR__.'/api.php';
