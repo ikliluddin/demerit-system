@@ -50,7 +50,7 @@
         <div class="modal-dialog">
             <form id="assignForm" method="POST" action="{{ route('assign.confirm') }}">
                 @csrf
-                <input type="hidden" name="student_ids[]" value="{{ implode(',', $ids) }}">
+                <input type="hidden" name="student_ids" value="{{ implode(',', $ids) }}">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="assignModalLabel">Assign Type</h5>

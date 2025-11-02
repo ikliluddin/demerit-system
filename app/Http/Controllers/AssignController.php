@@ -77,26 +77,41 @@ class AssignController extends Controller
         $validated = $request->validate([
             'type' => 'required|in:contribution,offense',
             'item_id' => 'required|integer',
-            'student_ids' => 'required|array'
+            'student_ids' => 'required',
+            'description' => 'nullable|string'
         ]);
 
+        // Tukar jadi array betul
+        $studentIds = is_array($validated['student_ids'])
+            ? $validated['student_ids']
+            : explode(',', $validated['student_ids']);
+
         $type = $validated['type'];
-        $studentIds = $validated['student_ids'];
+        $itemId = $validated['item_id'];
+        $description = $validated['description'] ?? null;
 
         if ($type === 'contribution') {
+            $contribution = \App\Models\Contribution::findOrFail($itemId);
             foreach ($studentIds as $id) {
                 \DB::table('contribution_records')->insert([
                     'student_id' => $id,
-                    'contribution_id' => $validated['item_id'],
+                    'contribution_id' => $itemId,
+                    'merit' => $contribution->merit,
+                    'description' => $description,
+                    'assigned_by' => auth()->id(),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
             }
         } else {
+            $offense = \App\Models\Offense::findOrFail($itemId);
             foreach ($studentIds as $id) {
                 \DB::table('offense_records')->insert([
                     'student_id' => $id,
-                    'offense_id' => $validated['item_id'],
+                    'offense_id' => $itemId,
+                    'demerit' => $offense->demerit,
+                    'description' => $description,
+                    'assigned_by' => auth()->id(),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
