@@ -10,26 +10,27 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        // Rekod Kesalahan (Offense)
         Schema::create('offense_records', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
             $table->foreignId('offense_id')->constrained('offenses')->onDelete('cascade');
-            $table->integer('demerit');
+            $table->integer('demerit')->nullable(); // ambil nilai semasa dari offense
             $table->text('description')->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users')->onDelete('set null');
+            $table->foreignId('assigned_by')->nullable()->constrained('users')->onDelete('set null'); // siapa assign
             $table->timestamps();
         });
 
+        // Rekod Sumbangan (Contribution)
         Schema::create('contribution_records', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')->constrained('students')->onDelete('cascade');
             $table->foreignId('contribution_id')->constrained('contributions')->onDelete('cascade');
-            $table->integer('merit');
+            $table->integer('merit')->nullable(); // ambil nilai semasa dari contribution
             $table->text('description')->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users')->onDelete('set null');
+            $table->foreignId('assigned_by')->nullable()->constrained('users')->onDelete('set null'); // siapa assign
             $table->timestamps();
         });
-
     }
 
     /**
@@ -41,3 +42,4 @@ return new class extends Migration {
         Schema::dropIfExists('contribution_records');
     }
 };
+    
