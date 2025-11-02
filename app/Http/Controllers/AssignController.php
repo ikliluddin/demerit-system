@@ -102,6 +102,9 @@ class AssignController extends Controller
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                // ✅ TAMBAH INI: Update merit_points student
+                Student::where('id', $id)->increment('merit_points', $contribution->merit);
             }
         } else {
             $offense = \App\Models\Offense::findOrFail($itemId);
@@ -115,6 +118,9 @@ class AssignController extends Controller
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                // ✅ TAMBAH INI: Update merit_points student  
+                Student::where('id', $id)->decrement('merit_points', $offense->demerit);
             }
         }
 
