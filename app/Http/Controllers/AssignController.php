@@ -14,7 +14,6 @@ class AssignController extends Controller
 {
     public function index(Request $request)
     {
-        // Ambil senarai student yang dipilih (id dihantar melalui query param / session)
         $studentIds = $request->input('students', []);
         $students = Student::whereIn('id', $studentIds)->get();
 
@@ -81,7 +80,6 @@ class AssignController extends Controller
             'description' => 'nullable|string'
         ]);
 
-        // Tukar jadi array betul
         $studentIds = is_array($validated['student_ids'])
             ? $validated['student_ids']
             : explode(',', $validated['student_ids']);
@@ -103,7 +101,6 @@ class AssignController extends Controller
                     'updated_at' => now(),
                 ]);
 
-                // ✅ TAMBAH INI: Update merit_points student
                 Student::where('id', $id)->increment('merit_points', $contribution->merit);
             }
         } else {
@@ -119,7 +116,6 @@ class AssignController extends Controller
                     'updated_at' => now(),
                 ]);
 
-                // ✅ TAMBAH INI: Update merit_points student  
                 Student::where('id', $id)->decrement('merit_points', $offense->demerit);
             }
         }
