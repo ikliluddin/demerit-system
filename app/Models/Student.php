@@ -18,13 +18,15 @@ class Student extends Model
         'merit_points',
     ];
 
-    public function offenseRecords()
-    {
-        return $this->hasMany(OffenseRecord::class);
-    }
-
     public function contributionRecords()
     {
-        return $this->hasMany(ContributionRecord::class);
+        return $this->hasMany(\App\Models\ContributionRecord::class, 'student_id')
+                    ->with(['contribution', 'assignedBy']);
+    }
+
+    public function offenseRecords()
+    {
+        return $this->hasMany(\App\Models\OffenseRecord::class, 'student_id')
+                    ->with(['offense', 'assignedBy']);
     }
 }

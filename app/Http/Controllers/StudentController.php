@@ -4,7 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use App\Models\Student;
+use App\Models\Contribution;
+use App\Models\ContributionRecord;
+use App\Models\Offense;
+use App\Models\OffenseRecord;
 
 class StudentController extends Controller
 {
@@ -29,7 +34,6 @@ class StudentController extends Controller
         $students = $query->get();
         $count = $students->count();
 
-        // 🟢 kalau AJAX request, bagi balik JSON (bukan HTML terus)
         if ($request->ajax()) {
             return response()->json([
                 'html' => view('student.partials.table-body', compact('students'))->render(),
@@ -37,125 +41,116 @@ class StudentController extends Controller
             ]);
         }
 
-        // kalau normal request, bagi view penuh
         return view('student.index', compact('students', 'count'));
-    }
-
-    public function ajaxList(Request $request)
-    {
-        $search = $request->input('search');
-        $sort = $request->input('sort');
-        $filter = $request->input('filter');
-
-        $query = Student::query();
-
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                ->orWhere('ic', 'like', "%{$search}%")
-                ->orWhere('class', 'like', "%{$search}%")
-                ->orWhere('kohort', 'like', "%{$search}%");
-            });
-        }
-
-        if ($sort === 'asc') $query->orderBy('name', 'asc');
-        if ($sort === 'desc') $query->orderBy('name', 'desc');
-        if ($filter === 'top10') $query->orderBy('merit_points', 'desc')->limit(10);
-        if ($filter === 'bottom10') $query->orderBy('merit_points', 'asc')->limit(10);
-
-        $students = $query->get();
-        $count = $students->count();
-
-        // Return JSON (so JS fetch boleh guna data.json())
-        return response()->json([
-            'html' => view('student.partials.table-body', compact('students'))->render(),
-            'count' => $count,
-        ]);
     }
 
     public function show($id, $name)
     {
-        $student = Student::where('id', $id)->where('name', urldecode($name))->firstOrFail();
-        return view('student.personal', compact('student'));
+        $student = Student::where('id', $id)
+            ->where('name', urldecode($name))
+            ->firstOrFail();
+
+        $offenseRecords = DB::table('offense_records')
+            ->join('offenses', 'offense_records.offense_id', '=', 'offenses.id')
+            ->leftJoin('users', 'offense_records.assigned_by', '=', 'users.id')
+            ->where('offense_records.student_id', $student->id)
+            ->select(
+                'offense_records.id',
+                'offenses.offense_type',
+                'offense_records.demerit',
+                'offense_records.description',
+                'offense_records.created_at',
+                'users.name as assigned_by'
+            )
+            ->orderBy('offense_records.created_at', 'desc')
+            ->get();
+
+        $contributionRecords = DB::table('contribution_records')
+            ->join('contributions', 'contribution_records.contribution_id', '=', 'contributions.id')
+            ->leftJoin('users', 'contribution_records.assigned_by', '=', 'users.id')
+            ->where('contribution_records.student_id', $student->id)
+            ->select(
+                'contribution_records.id',
+                'contributions.contribute_type',
+                'contribution_records.merit',
+                'contribution_records.description',
+                'contribution_records.created_at',
+                'users.name as assigned_by'
+            )
+            ->orderBy('contribution_records.created_at', 'desc')
+            ->get();
+
+        return view('student.personal', compact('student', 'offenseRecords', 'contributionRecords'));
     }
 
-    public function remove($id)
+    public function assignPage($id)
     {
         $student = Student::findOrFail($id);
-        
-        DB::table('removed_students')->insert([
-            'name' => $student->name,
-            'ic' => $student->ic,
-            'gender' => $student->gender,
-            'kohort' => $student->kohort,
-            'class' => $student->class,
-            'merit_points' => $student->merit_points,
-            'removed_by' => auth()->id(),
-            'created_at' => now(),
-            'updated_at' => now()
-        ]);
-        
-        $student->delete();
-        
-        return redirect()->route('students')->with('success', 'Student removed successfully.');
+        return view('assign.personal', compact('student'));
     }
 
-    public function import(Request $request)
+    public function assignPersonal(Request $request, $id)
     {
-        $request->validate([
-            'file' => 'required|mimes:csv,txt'
-        ]);
+        $student = Student::findOrFail($id);
+        $type = $request->input('type');
+        $item_id = $request->input('item_id');
+        $description = $request->input('description');
 
-        if (($handle = fopen($request->file('file'), 'r')) !== false) {
-            $header = fgetcsv($handle);
+        if ($type === 'contribution') {
+            $contribution = Contribution::findOrFail($item_id);
+            $student->merit_points += $contribution->merit;
+            $student->save();
 
-            while (($row = fgetcsv($handle)) !== false) {
-                $data = array_combine($header, $row);
+            ContributionRecord::create([
+                'student_id' => $student->id,
+                'contribution_id' => $contribution->id,
+                'merit' => $contribution->merit,
+                'description' => $description,
+                'assigned_by' => Auth::id(),
+            ]);
+        } elseif ($type === 'offense') {
+            $offense = Offense::findOrFail($item_id);
+            $student->merit_points -= $offense->demerit;
+            $student->save();
 
-                Student::updateOrCreate(
-                    ['ic' => $data['ic']], // ni ikut ic
-                    [
-                        'name'   => $data['name'],
-                        'gender' => $data['gender'],
-                        'kohort' => $data['kohort'],
-                        'class'  => $data['class'],
-                        'merit_points' => $data['merit_points'] ?? 50,
-                    ]
-                );
-            }
-            fclose($handle);
+            OffenseRecord::create([
+                'student_id' => $student->id,
+                'offense_id' => $offense->id,
+                'demerit' => $offense->demerit,
+                'description' => $description,
+                'assigned_by' => Auth::id(),
+            ]);
         }
 
-        return redirect()->back()->with('success', 'Students imported successfully!');
+        return redirect()->route('students.show', [
+            'id' => $student->id,
+            'name' => urlencode($student->name),
+        ])->with('success', ucfirst($type) . ' assigned successfully.');
     }
 
-    public function store(Request $request)
+    public function deleteOffense($id)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'ic' => 'required|string|max:255|unique:students,ic',
-            'gender' => 'required|string|max:10',
-            'kohort' => 'required|string|max:10',
-            'class' => 'required|string|max:50',
-            'merit_points' => 'nullable|integer',
-        ]);
+        $record = OffenseRecord::findOrFail($id);
+        $student = $record->student;
 
-        Student::create([
-            'name' => $request->name,
-            'ic' => $request->ic,
-            'gender' => $request->gender,
-            'kohort' => $request->kohort,
-            'class' => $request->class,
-            'merit_points' => $request->merit_points ?? 50,
-        ]);
+        $student->merit_points += $record->demerit;
+        $student->save();
 
-        return redirect()->route('students')->with('success', 'Student added successfully.');
+        $record->delete();
+
+        return back()->with('success', 'Offense record deleted & merit restored successfully.');
     }
 
-    public function groupByKohort()
+    public function deleteContribution($id)
     {
-        $grouped = Student::all()->groupBy('kohort');
-        return view('student.grouped', compact('grouped'));
-    }
+        $record = ContributionRecord::findOrFail($id);
+        $student = $record->student;
 
+        $student->merit_points -= $record->merit;
+        $student->save();
+
+        $record->delete();
+
+        return back()->with('success', 'Contribution record deleted & merit adjusted successfully.');
+    }
 }
