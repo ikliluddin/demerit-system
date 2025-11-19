@@ -33,6 +33,7 @@ class AssignController extends Controller
             'records.*.description' => 'nullable|string',
         ]);
 
+
         $userId = Auth::id();
 
         foreach ($validated['records'] as $record) {
@@ -122,4 +123,52 @@ class AssignController extends Controller
 
         return redirect()->route('students')->with('success', 'Students assigned successfully.');
     }
+
+    public function assignPage($id)
+    {
+        $student = Student::findOrFail($id);
+        return view('assign.personal', compact('student'));
+    }
+
+    public function assignPersonal(Request $request, $id)
+    {
+        $student = Student::findOrFail($id);
+
+        $type = $request->type;
+        $item_id = $request->item_id;
+        $description = $request->description;
+
+        $userId = Auth::id();
+
+        if ($type === 'contribution') {
+            $contribution = Contribution::findOrFail($item_id);
+            ContributionRecord::create([
+                'student_id' => $id,
+                'contribution_id' => $contribution->id,
+                'merit' => $contribution->merit,
+                'description' => $description,
+                'assigned_by' => $userId,
+            ]);
+
+            $student->increment('merit_points', $contribution->merit);
+
+        } else {
+            $offense = Offense::findOrFail($item_id);
+            OffenseRecord::create([
+                'student_id' => $id,
+                'offense_id' => $offense->id,
+                'demerit' => $offense->demerit,
+                'description' => $description,
+                'assigned_by' => $userId,
+            ]);
+
+            $student->decrement('merit_points', $offense->demerit);
+        }
+
+        return redirect()->route('students.show', [
+            'id' => $student->id,
+            'name' => urlencode($student->name),
+        ])->with('success', ucfirst($type) . ' assigned successfully.');
+    }
+
 }

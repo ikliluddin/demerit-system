@@ -83,50 +83,50 @@ class StudentController extends Controller
         return view('student.personal', compact('student', 'offenseRecords', 'contributionRecords'));
     }
 
-    public function assignPage($id)
-    {
-        $student = Student::findOrFail($id);
-        return view('assign.personal', compact('student'));
-    }
+    // public function assignPage($id)
+    // {
+    //     $student = Student::findOrFail($id);
+    //     return view('assign.personal', compact('student'));
+    // }
 
-    public function assignPersonal(Request $request, $id)
-    {
-        $student = Student::findOrFail($id);
-        $type = $request->input('type');
-        $item_id = $request->input('item_id');
-        $description = $request->input('description');
+    // public function assignPersonal(Request $request, $id)
+    // {
+    //     $student = Student::findOrFail($id);
+    //     $type = $request->input('type');
+    //     $item_id = $request->input('item_id');
+    //     $description = $request->input('description');
 
-        if ($type === 'contribution') {
-            $contribution = Contribution::findOrFail($item_id);
-            $student->merit_points += $contribution->merit;
-            $student->save();
+    //     if ($type === 'contribution') {
+    //         $contribution = Contribution::findOrFail($item_id);
+    //         $student->merit_points += $contribution->merit;
+    //         $student->save();
 
-            ContributionRecord::create([
-                'student_id' => $student->id,
-                'contribution_id' => $contribution->id,
-                'merit' => $contribution->merit,
-                'description' => $description,
-                'assigned_by' => Auth::id(),
-            ]);
-        } elseif ($type === 'offense') {
-            $offense = Offense::findOrFail($item_id);
-            $student->merit_points -= $offense->demerit;
-            $student->save();
+    //         ContributionRecord::create([
+    //             'student_id' => $student->id,
+    //             'contribution_id' => $contribution->id,
+    //             'merit' => $contribution->merit,
+    //             'description' => $description,
+    //             'assigned_by' => auth()->id(),
+    //         ]);
+    //     } elseif ($type === 'offense') {
+    //         $offense = Offense::findOrFail($item_id);
+    //         $student->merit_points -= $offense->demerit;
+    //         $student->save();
 
-            OffenseRecord::create([
-                'student_id' => $student->id,
-                'offense_id' => $offense->id,
-                'demerit' => $offense->demerit,
-                'description' => $description,
-                'assigned_by' => Auth::id(),
-            ]);
-        }
+    //         OffenseRecord::create([
+    //             'student_id' => $student->id,
+    //             'offense_id' => $offense->id,
+    //             'demerit' => $offense->demerit,
+    //             'description' => $description,
+    //             'assigned_by' => auth()->id(),
+    //         ]);
+    //     }
 
-        return redirect()->route('students.show', [
-            'id' => $student->id,
-            'name' => urlencode($student->name),
-        ])->with('success', ucfirst($type) . ' assigned successfully.');
-    }
+    //     return redirect()->route('students.show', [
+    //         'id' => $student->id,
+    //         'name' => urlencode($student->name),
+    //     ])->with('success', ucfirst($type) . ' assigned successfully.');
+    // }
 
     public function deleteOffense($id)
     {

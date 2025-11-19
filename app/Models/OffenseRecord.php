@@ -14,6 +14,7 @@ class OffenseRecord extends Model
         'offense_id',
         'demerit',
         'description',
+        'assigned_by',
         'created_by',
     ];
 

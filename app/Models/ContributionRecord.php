@@ -14,6 +14,7 @@ class ContributionRecord extends Model
         'contribution_id',
         'merit',
         'description',
+        'assigned_by',
         'created_by',
     ];
 

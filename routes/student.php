@@ -7,8 +7,8 @@ Route::get('/students', [StudentController::class, 'index'])->name('students');
 Route::get('/students/ajax', [StudentController::class, 'index'])->name('students.ajax');
 Route::get('/students/ajax-list', [StudentController::class, 'index'])->name('students.ajax');
 
+
 Route::get('/students/{id}/assign', [StudentController::class, 'assignPage'])->name('students.assign.page');
-Route::post('/students/{id}/assign', [StudentController::class, 'assignPersonal'])->name('students.assign.personal');
 
 Route::get('/students/{id}/{name}', [StudentController::class, 'show'])->name('students.show');
 

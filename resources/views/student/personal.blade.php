@@ -34,7 +34,11 @@
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg md:col-span-4 flex items-center justify-center">
                     <div class="p-6 text-gray-900 text-center">
                         <h3 class="text-2xl font-semibold mb-3">{{ __('Merit Points') }}</h3>
-                        <p class="text-4xl font-bold text-blue-600">{{ $student->merit_points }}</p>
+                        @if ( $student->merit_points > 20 )
+                            <p class="text-4xl font-bold text-blue-600">{{ $student->merit_points }}</p>
+                        @else
+                            <p class="text-4xl font-bold text-red-600">{{ $student->merit_points }}</p>                            
+                        @endif
                     </div>
                 </div>
             </div>

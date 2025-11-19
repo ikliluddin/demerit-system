@@ -88,35 +88,35 @@
     </div>
 
     <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        const typeSelect = document.getElementById("type");
-        const itemSelect = document.getElementById("item_id");
+        document.addEventListener("DOMContentLoaded", () => {
+            const typeSelect = document.getElementById("type");
+            const itemSelect = document.getElementById("item_id");
 
-        typeSelect.addEventListener("change", function() {
-            const type = this.value;
-            itemSelect.innerHTML = '<option disabled selected>Loading...</option>';
+            typeSelect.addEventListener("change", function() {
+                const type = this.value;
+                itemSelect.innerHTML = '<option disabled selected>Loading...</option>';
 
-            fetch(`/api/get-items?type=${type}`)
-                .then(res => res.json())
-                .then(data => {
-                    itemSelect.innerHTML = '<option disabled selected>-- Choose an Item --</option>';
-                    data.forEach(item => {
-                        const option = document.createElement("option");
-                        option.value = item.id;
-                        option.textContent = type === "contribution" ? `${item.contribute_type} (+${item.merit})` : `${item.offense_type} (-${item.demerit})`;
-                        itemSelect.appendChild(option);
+                fetch(`/api/get-items?type=${type}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        itemSelect.innerHTML = '<option disabled selected>-- Choose an Item --</option>';
+                        data.forEach(item => {
+                            const option = document.createElement("option");
+                            option.value = item.id;
+                            option.textContent = type === "contribution" ? `${item.contribute_type} (+${item.merit})` : `${item.offense_type} (-${item.demerit})`;
+                            itemSelect.appendChild(option);
+                        });
+                    })
+                    .catch(() => {
+                        itemSelect.innerHTML = '<option disabled selected>Error loading items</option>';
                     });
-                })
-                .catch(() => {
-                    itemSelect.innerHTML = '<option disabled selected>Error loading items</option>';
-                });
-        });
+            });
 
-        document.querySelectorAll(".remove-btn").forEach(btn => {
-            btn.addEventListener("click", function() {
-                this.closest("tr").remove();
+            document.querySelectorAll(".remove-btn").forEach(btn => {
+                btn.addEventListener("click", function() {
+                    this.closest("tr").remove();
+                });
             });
         });
-    });
     </script>
 </x-app-layout>

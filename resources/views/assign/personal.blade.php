@@ -55,7 +55,6 @@
                     </div>
 
                     <div class="modal-body">
-                        {{-- Select Type --}}
                         <div class="mb-3">
                             <label class="form-label">Choose Type</label>
                             <select class="form-select" name="type" id="type" required>
@@ -65,7 +64,6 @@
                             </select>
                         </div>
 
-                        {{-- Select Item --}}
                         <div class="mb-3">
                             <label class="form-label">Select Item</label>
                             <select class="form-select" name="item_id" id="item_id" required>
@@ -73,7 +71,6 @@
                             </select>
                         </div>
 
-                        {{-- Description --}}
                         <div class="mb-3">
                             <label class="form-label">Description (optional)</label>
                             <textarea class="form-control" name="description" rows="2" placeholder="Add remarks..."></textarea>

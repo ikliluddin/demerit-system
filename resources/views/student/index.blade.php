@@ -144,7 +144,7 @@
     </div>
 
     <!-- Assign Modal -->
-    <div class="modal fade" id="assignModal" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
+    {{-- <div class="modal fade" id="assignModal" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <form id="assignForm">
             @csrf
@@ -175,7 +175,7 @@
             </div>
             </form>
         </div>
-    </div>
+    </div> --}}
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
@@ -267,7 +267,7 @@
                     
                     firstCell.prepend(checkbox);
                     
-                    // 🟢 BARU: Click row to toggle checkbox
+                    // BARU: Click row to toggle checkbox
                     row.style.cursor = "pointer";
                     row.addEventListener("click", function(e) {
                         // Jangan trigger kalau click pada button "More" atau checkbox sendiri
