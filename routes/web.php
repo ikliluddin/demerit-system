@@ -22,7 +22,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     require __DIR__.'/dashboard.php';
-    require __DIR__.'/auth.php';
     require __DIR__.'/user.php';
     require __DIR__.'/offense.php';
     require __DIR__.'/student.php';
@@ -31,3 +30,5 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/assign.php';
     require __DIR__.'/api.php';
 });
+
+require __DIR__.'/auth.php';
