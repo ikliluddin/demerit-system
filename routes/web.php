@@ -20,6 +20,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    
+    Route::delete('/profile/contribution/{id}', [ProfileController::class, 'deleteContribution'])->name('profile.contribution.delete');
+    Route::delete('/profile/offense/{id}', [ProfileController::class, 'deleteOffense'])->name('profile.offense.delete');
 
     require __DIR__.'/dashboard.php';
     require __DIR__.'/user.php';
