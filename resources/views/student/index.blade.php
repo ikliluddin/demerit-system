@@ -187,7 +187,11 @@
             let inSelectMode = false;
             let selectedIds = new Set();
             let showingSelectedOnly = false;
-            let allRowsData = []; // Store all rows data
+            let allRowsData = [];
+
+            // Check URL parameter for auto-select mode
+            const urlParams = new URLSearchParams(window.location.search);
+            const autoSelectMode = urlParams.get('mode') === 'select';
 
             // Action buttons container
             const actionContainer = document.createElement("div");
@@ -260,17 +264,13 @@
                         }
                         const visibleRows = document.querySelectorAll("#userTable tbody tr").length;
                         updateCountDisplay(visibleRows);
-                        
-                        // Update Show Selected button text
                         updateShowSelectedButton();
                     });
                     
                     firstCell.prepend(checkbox);
                     
-                    // BARU: Click row to toggle checkbox
                     row.style.cursor = "pointer";
                     row.addEventListener("click", function(e) {
-                        // Jangan trigger kalau click pada button "More" atau checkbox sendiri
                         if (e.target.tagName === "BUTTON" || 
                             e.target.tagName === "A" || 
                             e.target.classList.contains("row-select") ||
@@ -279,10 +279,8 @@
                             return;
                         }
                         
-                        // Toggle checkbox
                         checkbox.checked = !checkbox.checked;
                         
-                        // Trigger change event
                         if (checkbox.checked) {
                             selectedIds.add(checkbox.dataset.id);
                         } else {
@@ -294,7 +292,6 @@
                         updateShowSelectedButton();
                     });
                     
-                    // Visual feedback on hover
                     row.addEventListener("mouseenter", function() {
                         if (inSelectMode) {
                             this.style.backgroundColor = "#f0f8ff";
@@ -322,18 +319,25 @@
                 }
             }
 
+            function enterSelectMode() {
+                inSelectMode = true;
+                const currentCount = document.querySelectorAll("#userTable tbody tr").length;
+                selectBtn.textContent = "Cancel";
+                actionContainer.style.display = "flex";
+                saveAllRows();
+                addCheckboxes();
+                updateShowSelectedButton();
+                updateCountDisplay(currentCount);
+            }
+
             // Toggle select mode
             selectBtn.addEventListener("click", function () {
-                inSelectMode = !inSelectMode;
-                const currentCount = document.querySelectorAll("#userTable tbody tr").length;
-
-                if (inSelectMode) {
-                    selectBtn.textContent = "Cancel";
-                    actionContainer.style.display = "flex";
-                    saveAllRows(); // Save all rows when entering select mode
-                    addCheckboxes();
-                    updateShowSelectedButton();
+                if (!inSelectMode) {
+                    enterSelectMode();
                 } else {
+                    // Exit select mode
+                    inSelectMode = false;
+                    const currentCount = document.querySelectorAll("#userTable tbody tr").length;
                     selectBtn.textContent = "Select";
                     actionContainer.style.display = "none";
                     removeCheckboxes();
@@ -342,11 +346,19 @@
                     showSelectedBtn.textContent = "Show Selected";
                     showSelectedBtn.classList.remove("btn-warning");
                     showSelectedBtn.classList.add("btn-info");
+                    updateCountDisplay(currentCount);
                 }
-                
-                updateCountDisplay(currentCount);
             });
 
+            // 🔥 Auto-trigger select mode if URL parameter exists
+            if (autoSelectMode) {
+                setTimeout(() => {
+                    enterSelectMode();
+                }, 100);
+            }
+
+            // ... rest of the code (Select All, Show Selected, etc.) tetap sama macam sebelum ni
+            
             // Select All button
             selectAllBtn.addEventListener("click", function () {
                 const checkboxes = document.querySelectorAll(".row-select");
@@ -374,7 +386,6 @@
                 }
 
                 if (!showingSelectedOnly) {
-                    // Show only selected
                     const rows = document.querySelectorAll("#userTable tbody tr");
                     rows.forEach(row => {
                         const id = row.querySelector("th")?.textContent.trim();
@@ -389,7 +400,6 @@
                     
                     updateCountDisplay(selectedIds.size);
                 } else {
-                    // Show all
                     const rows = document.querySelectorAll("#userTable tbody tr");
                     rows.forEach(row => {
                         row.style.display = "";
