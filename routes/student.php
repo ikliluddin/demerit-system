@@ -16,6 +16,7 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])->group(
     Route::post('/students/store', [StudentController::class, 'store'])->name('students.store');
     Route::post('/students/import', [StudentController::class, 'import'])->name('students.import');
     Route::delete('/students/{id}/remove', [StudentController::class, 'remove'])->name('students.remove');
+    Route::post('/students/remove-multiple', [StudentController::class, 'removeMultiple'])->name('students.remove.multiple');
 
     Route::get('/students/group/kohort', [StudentController::class, 'groupByKohort'])->name('students.groupByKohort');
 

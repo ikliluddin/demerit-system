@@ -193,7 +193,7 @@
             const urlParams = new URLSearchParams(window.location.search);
             const autoSelectMode = urlParams.get('mode') === 'select';
 
-            // Action buttons container
+            // Action buttons
             const actionContainer = document.createElement("div");
             actionContainer.classList.add("flex", "gap-2", "items-center", "mt-3");
             actionContainer.style.display = "none";
@@ -219,7 +219,7 @@
             const buttonGroup = selectBtn.closest("div.flex.gap-2.items-center");
             buttonGroup.parentNode.insertBefore(actionContainer, buttonGroup.nextSibling);
 
-            // Save all rows to memory
+            // Save all rows
             function saveAllRows() {
                 const rows = document.querySelectorAll("#userTable tbody tr");
                 allRowsData = Array.from(rows).map(row => ({
@@ -236,77 +236,61 @@
                 }
             }
 
+            // Add checkboxes
             function addCheckboxes() {
                 const rows = document.querySelectorAll("#userTable tbody tr");
-                
                 rows.forEach(row => {
                     const firstCell = row.querySelector("th");
                     if (!firstCell) return;
-                    
+
                     const id = firstCell.textContent.trim();
-                    
+
                     if (firstCell.querySelector(".row-select")) return;
-                    
+
                     const checkbox = document.createElement("input");
                     checkbox.type = "checkbox";
                     checkbox.classList.add("row-select");
                     checkbox.dataset.id = id;
-                    
+
                     if (selectedIds.has(id)) {
                         checkbox.checked = true;
                     }
-                    
+
                     checkbox.addEventListener("change", function () {
-                        if (this.checked) {
-                            selectedIds.add(this.dataset.id);
-                        } else {
-                            selectedIds.delete(this.dataset.id);
-                        }
+                        if (this.checked) selectedIds.add(id);
+                        else selectedIds.delete(id);
+
                         const visibleRows = document.querySelectorAll("#userTable tbody tr").length;
                         updateCountDisplay(visibleRows);
                         updateShowSelectedButton();
                     });
-                    
+
                     firstCell.prepend(checkbox);
-                    
+
                     row.style.cursor = "pointer";
-                    row.addEventListener("click", function(e) {
-                        if (e.target.tagName === "BUTTON" || 
-                            e.target.tagName === "A" || 
+                    row.addEventListener("click", function (e) {
+                        if (
+                            e.target.tagName === "BUTTON" ||
+                            e.target.tagName === "A" ||
                             e.target.classList.contains("row-select") ||
                             e.target.closest("button") ||
-                            e.target.closest("a")) {
-                            return;
-                        }
-                        
+                            e.target.closest("a")
+                        ) return;
+
                         checkbox.checked = !checkbox.checked;
-                        
-                        if (checkbox.checked) {
-                            selectedIds.add(checkbox.dataset.id);
-                        } else {
-                            selectedIds.delete(checkbox.dataset.id);
-                        }
-                        
+
+                        if (checkbox.checked) selectedIds.add(id);
+                        else selectedIds.delete(id);
+
                         const visibleRows = document.querySelectorAll("#userTable tbody tr").length;
                         updateCountDisplay(visibleRows);
                         updateShowSelectedButton();
-                    });
-                    
-                    row.addEventListener("mouseenter", function() {
-                        if (inSelectMode) {
-                            this.style.backgroundColor = "#f0f8ff";
-                        }
-                    });
-                    
-                    row.addEventListener("mouseleave", function() {
-                        this.style.backgroundColor = "";
                     });
                 });
             }
 
             function removeCheckboxes() {
-                const checkboxes = document.querySelectorAll(".row-select");
-                checkboxes.forEach(c => c.remove());
+                document.querySelectorAll(".row-select").forEach(c => c.remove());
             }
 
             function updateShowSelectedButton() {
@@ -319,15 +303,16 @@
                 }
             }
 
+            // Enter select mode
             function enterSelectMode() {
                 inSelectMode = true;
-                const currentCount = document.querySelectorAll("#userTable tbody tr").length;
+                const count = document.querySelectorAll("#userTable tbody tr").length;
                 selectBtn.textContent = "Cancel";
                 actionContainer.style.display = "flex";
                 saveAllRows();
                 addCheckboxes();
                 updateShowSelectedButton();
-                updateCountDisplay(currentCount);
+                updateCountDisplay(count);
             }
 
             // Toggle select mode
@@ -335,213 +320,187 @@
                 if (!inSelectMode) {
                     enterSelectMode();
                 } else {
-                    // Exit select mode
                     inSelectMode = false;
-                    const currentCount = document.querySelectorAll("#userTable tbody tr").length;
                     selectBtn.textContent = "Select";
                     actionContainer.style.display = "none";
                     removeCheckboxes();
                     selectedIds.clear();
                     showingSelectedOnly = false;
                     showSelectedBtn.textContent = "Show Selected";
-                    showSelectedBtn.classList.remove("btn-warning");
-                    showSelectedBtn.classList.add("btn-info");
-                    updateCountDisplay(currentCount);
-                }
-            });
-
-            // 🔥 Auto-trigger select mode if URL parameter exists
-            if (autoSelectMode) {
-                setTimeout(() => {
-                    enterSelectMode();
-                }, 100);
-            }
-
-            // ... rest of the code (Select All, Show Selected, etc.) tetap sama macam sebelum ni
-            
-            // Select All button
-            selectAllBtn.addEventListener("click", function () {
-                const checkboxes = document.querySelectorAll(".row-select");
-                const allChecked = [...checkboxes].every(cb => cb.checked);
-                
-                checkboxes.forEach(cb => {
-                    cb.checked = !allChecked;
-                    if (cb.checked) {
-                        selectedIds.add(cb.dataset.id);
-                    } else {
-                        selectedIds.delete(cb.dataset.id);
-                    }
-                });
-                
-                const visibleRows = document.querySelectorAll("#userTable tbody tr").length;
-                updateCountDisplay(visibleRows);
-                updateShowSelectedButton();
-            });
-
-            // Show Selected button
-            showSelectedBtn.addEventListener("click", function () {
-                if (selectedIds.size === 0) {
-                    alert("Please select at least one student first.");
-                    return;
-                }
-
-                if (!showingSelectedOnly) {
-                    const rows = document.querySelectorAll("#userTable tbody tr");
-                    rows.forEach(row => {
-                        const id = row.querySelector("th")?.textContent.trim();
-                        if (!selectedIds.has(id)) {
-                            row.style.display = "none";
-                        }
-                    });
-                    showingSelectedOnly = true;
-                    showSelectedBtn.textContent = "Show All";
-                    showSelectedBtn.classList.remove("btn-info");
-                    showSelectedBtn.classList.add("btn-warning");
-                    
-                    updateCountDisplay(selectedIds.size);
-                } else {
-                    const rows = document.querySelectorAll("#userTable tbody tr");
-                    rows.forEach(row => {
-                        row.style.display = "";
-                    });
-                    showingSelectedOnly = false;
-                    showSelectedBtn.textContent = `Show Selected (${selectedIds.size})`;
-                    showSelectedBtn.classList.remove("btn-warning");
-                    showSelectedBtn.classList.add("btn-info");
-                    
                     updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
                 }
             });
 
-            assignBtn.addEventListener("click", function () {
-                if (selectedIds.size === 0) return alert("Please select at least one student.");
+            // Auto select mode
+            if (autoSelectMode) {
+                setTimeout(() => enterSelectMode(), 100);
+            }
 
+            // Select All
+            selectAllBtn.addEventListener("click", function () {
+                const checkboxes = document.querySelectorAll(".row-select");
+                const allChecked = [...checkboxes].every(cb => cb.checked);
+
+                checkboxes.forEach(cb => {
+                    cb.checked = !allChecked;
+                    if (cb.checked) selectedIds.add(cb.dataset.id);
+                    else selectedIds.delete(cb.dataset.id);
+                });
+
+                updateCountDisplay(checkboxes.length);
+                updateShowSelectedButton();
+            });
+
+            // Show Selected
+            showSelectedBtn.addEventListener("click", function () {
+                if (selectedIds.size === 0) return alert("No selection.");
+
+                const rows = document.querySelectorAll("#userTable tbody tr");
+
+                if (!showingSelectedOnly) {
+                    rows.forEach(row => {
+                        const id = row.querySelector("th")?.textContent.trim();
+                        if (!selectedIds.has(id)) row.style.display = "none";
+                    });
+                    showingSelectedOnly = true;
+                    showSelectedBtn.textContent = "Show All";
+
+                    updateCountDisplay(selectedIds.size);
+                } else {
+                    rows.forEach(row => row.style.display = "");
+                    showingSelectedOnly = false;
+                    showSelectedBtn.textContent = `Show Selected (${selectedIds.size})`;
+
+                    updateCountDisplay(rows.length);
+                }
+            });
+
+            // Assign button
+            assignBtn.addEventListener("click", function () {
+                if (selectedIds.size === 0) return alert("No selection.");
                 const ids = Array.from(selectedIds).join(",");
                 window.location.href = `/assign/select?ids=${ids}`;
             });
 
-            deleteBtn.addEventListener("click", function () {
-                if (selectedIds.size === 0) return alert("Please select at least one student.");
-                if (confirm("Are you sure you want to delete selected students?")) {
-                    alert("Delete clicked for IDs: " + Array.from(selectedIds).join(", "));
+            // Delete button (REAL FUNCTION + AJAX RELOAD)
+            deleteBtn.addEventListener("click", async function () {
+                if (selectedIds.size === 0) return alert("No selection.");
+
+                if (!confirm("Are you sure you want to REMOVE selected students?")) return;
+
+                const ids = Array.from(selectedIds);
+
+                const response = await fetch("/students/remove-multiple", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({ ids })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const reload = await fetch("/students/ajax", {
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest",
+                            "Accept": "application/json"
+                        }
+                    });
+
+                    const data = await reload.json();
+                    tableBody.innerHTML = data.html;
+
+                    if (inSelectMode) {
+                        saveAllRows();
+                        setTimeout(() => addCheckboxes(), 50);
+                    }
+
+                    selectedIds.clear();
+                    updateShowSelectedButton();
+                    updateCountDisplay(data.count);
+
+                    alert("Students moved to Removed Students.");
+                } else {
+                    alert("Delete failed.");
                 }
             });
 
-            // AJAX Search
+            // AJAX search
             searchForm.addEventListener("submit", async function (e) {
                 e.preventDefault();
-                
                 const params = new URLSearchParams(new FormData(this));
                 const url = "/students/ajax?" + params.toString();
-                
-                try {
-                    const response = await fetch(url, {
-                        headers: { 
-                            "X-Requested-With": "XMLHttpRequest",
-                            "Accept": "application/json"
-                        }
-                    });
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
+                const response = await fetch(url, {
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                        "Accept": "application/json"
                     }
+                });
 
-                    const data = await response.json();
-                    tableBody.innerHTML = data.html;
-                    showingSelectedOnly = false;
-                    
-                    if (inSelectMode) {
-                        saveAllRows();
-                        setTimeout(() => {
-                            addCheckboxes();
-                            updateShowSelectedButton();
-                        }, 50);
-                    }
-                    
-                    updateCountDisplay(data.count);
-                } catch (error) {
-                    console.error('Search error:', error);
-                    alert('Error fetching data: ' + error.message);
+                const data = await response.json();
+                tableBody.innerHTML = data.html;
+
+                if (inSelectMode) {
+                    saveAllRows();
+                    setTimeout(() => {
+                        addCheckboxes();
+                    }, 50);
                 }
+
+                updateCountDisplay(data.count);
             });
 
-            // Reset Button
+            // Reset search
             resetBtn.addEventListener("click", async function () {
-                try {
-                    const response = await fetch("/students/ajax", {
-                        headers: { 
-                            "X-Requested-With": "XMLHttpRequest",
-                            "Accept": "application/json"
-                        }
-                    });
+                const response = await fetch("/students/ajax", {
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                        "Accept": "application/json"
+                    }
+                });
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
-                    
-                    const data = await response.json();
-                    tableBody.innerHTML = data.html;
-                    showingSelectedOnly = false;
-                    
-                    if (inSelectMode) {
-                        saveAllRows();
-                        setTimeout(() => {
-                            addCheckboxes();
-                            updateShowSelectedButton();
-                        }, 50);
-                    }
-                    
-                    updateCountDisplay(data.count);
-                } catch (error) {
-                    console.error('Reset error:', error);
-                    alert('Error fetching data: ' + error.message);
+                const data = await response.json();
+                tableBody.innerHTML = data.html;
+
+                if (inSelectMode) {
+                    saveAllRows();
+                    setTimeout(() => addCheckboxes(), 50);
                 }
+
+                updateCountDisplay(data.count);
             });
 
-            // filter pakai ajax
+            // Sorting AJAX
             document.querySelectorAll(".sort-link").forEach(link => {
                 link.addEventListener("click", async function (e) {
                     e.preventDefault();
-                    
-                    const url = new URL(this.href);
-                    const fetchUrl = "/students/ajax?" + url.searchParams.toString();
-                    
-                    try {
-                        const response = await fetch(fetchUrl, {
-                            headers: { 
-                                "X-Requested-With": "XMLHttpRequest",
-                                "Accept": "application/json"
-                            }
-                        });
 
-                        if (!response.ok) {
-                            throw new Error(`HTTP error! status: ${response.status}`);
+                    const url = new URL(this.href);
+                    const response = await fetch("/students/ajax?" + url.searchParams.toString(), {
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest",
+                            "Accept": "application/json"
                         }
-                        
-                        const data = await response.json();
-                        tableBody.innerHTML = data.html;
-                        showingSelectedOnly = false;
-                        
-                        if (inSelectMode) {
-                            saveAllRows();
-                            setTimeout(() => {
-                                addCheckboxes();
-                                updateShowSelectedButton();
-                            }, 50);
-                        }
-                        
-                        updateCountDisplay(data.count);
-                    } catch (error) {
-                        console.error('Sort error:', error);
-                        alert('Error fetching data: ' + error.message);
+                    });
+
+                    const data = await response.json();
+                    tableBody.innerHTML = data.html;
+
+                    if (inSelectMode) {
+                        saveAllRows();
+                        setTimeout(() => addCheckboxes(), 50);
                     }
+
+                    updateCountDisplay(data.count);
                 });
             });
 
-            // Initial setup
-            const initialCount = document.querySelectorAll("#userTable tbody tr").length;
-            updateCountDisplay(initialCount);
-            updateShowSelectedButton();
+            // Initial load
+            updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
         });
     </script>
+
 </x-app-layout>
