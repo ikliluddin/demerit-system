@@ -80,7 +80,7 @@
                                                 <td class="px-4 py-2 border">{{ $record->contribute_type ?? ($record->contribution->contribute_type ?? '-') }}</td>
                                                 <td class="px-4 py-2 border text-green-600 font-semibold">+{{ $record->merit ?? 0 }}</td>
                                                 <td class="px-4 py-2 border">{{ $record->description ?? ($record->contribution->description ?? '-') }}</td>
-                                                <td class="px-4 py-2 border">{{ $record->assigned_by ?? ($record->assignedBy->name ?? '—') }}</td>
+                                                <td class="px-4 py-2 border">{{ $record->assignedBy->name ?? ($record->assigned_by ?? '—') }}</td>
                                                 <td class="px-4 py-2 border">
                                                     {{ \Carbon\Carbon::parse($record->created_at)->format('d/m/Y') }}
                                                 </td>
@@ -102,6 +102,63 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Deleted Contribution Record --}}
+            @if(isset($contributionRecordsDeleted) && $contributionRecordsDeleted->count() > 0)
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mt-6">
+                <div class="p-6 text-gray-900" x-data="{ open: false }">
+                    <div @click="open = !open" class="flex justify-between items-center cursor-pointer">
+                        <h3 class="text-2xl font-semibold">{{ __('Deleted Contribution Record') }}</h3>
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             class="h-6 w-6 transform transition-transform duration-200"
+                             :class="open ? 'rotate-180' : ''"
+                             viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd"
+                                  d="M5.23 7.21a.75.75 0 011.06-.02L10 10.16l3.71-3.03a.75.75 0 011.04 1.08l-4.24 3.47a.75.75 0 01-1.04 0L5.23 8.27a.75.75 0 01-.02-1.06z"
+                                  clip-rule="evenodd" />
+                        </svg>
+                    </div>
+
+                    <div x-show="open" class="mt-4 space-y-2">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full border border-gray-300 text-sm">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="px-4 py-2 border">#</th>
+                                        <th class="px-4 py-2 border">Contribution</th>
+                                        <th class="px-4 py-2 border">Merit</th>
+                                        <th class="px-4 py-2 border">Description</th>
+                                        <th class="px-4 py-2 border">Assigned By</th>
+                                        <th class="px-4 py-2 border">Deleted At</th>
+                                        <th class="px-4 py-2 border">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($contributionRecordsDeleted as $index => $record)
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 border">{{ $index + 1 }}</td>
+                                            <td class="px-4 py-2 border">{{ $record->contribute_type ?? ($record->contribution->contribute_type ?? '-') }}</td>
+                                            <td class="px-4 py-2 border text-green-600 font-semibold">+{{ $record->merit ?? 0 }}</td>
+                                            <td class="px-4 py-2 border">{{ $record->description ?? ($record->contribution->description ?? '-') }}</td>
+                                                <td class="px-4 py-2 border">{{ $record->assignedBy->name ?? ($record->assigned_by ?? '—') }}</td>
+                                            <td class="px-4 py-2 border">
+                                                {{ \Carbon\Carbon::parse($record->deleted_at)->format('d/m/Y') }}
+                                            </td>
+                                            <td class="px-4 py-2 border">
+                                                <form action="{{ route('students.contribution.restore', $record->id) }}" method="POST" onsubmit="return confirm('Restore this contribution record? Merit will be added back.')">
+                                                    @csrf
+                                                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm">Restore</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
 
             {{-- Offense Record --}}
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mt-6">
@@ -140,7 +197,7 @@
                                                 <td class="px-4 py-2 border">{{ $record->offense_type ?? ($record->offense->offense_type ?? '-') }}</td>
                                                 <td class="px-4 py-2 border text-red-600 font-semibold">-{{ $record->demerit ?? 0 }}</td>
                                                 <td class="px-4 py-2 border">{{ $record->description ?? ($record->offense->description ?? '-') }}</td>
-                                                <td class="px-4 py-2 border">{{ $record->assigned_by ?? ($record->assignedBy->name ?? '—') }}</td>
+                                                <td class="px-4 py-2 border">{{ $record->assignedBy->name ?? ($record->assigned_by ?? '—') }}</td>
                                                 <td class="px-4 py-2 border">
                                                     {{ \Carbon\Carbon::parse($record->created_at)->format('d/m/Y') }}
                                                 </td>
@@ -162,6 +219,63 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Deleted Offense Record --}}
+            @if(isset($offenseRecordsDeleted) && $offenseRecordsDeleted->count() > 0)
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mt-6">
+                <div class="p-6 text-gray-900" x-data="{ open: false }">
+                    <div @click="open = !open" class="flex justify-between items-center cursor-pointer">
+                        <h3 class="text-2xl font-semibold">{{ __('Deleted Offense Record') }}</h3>
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             class="h-6 w-6 transform transition-transform duration-200"
+                             :class="open ? 'rotate-180' : ''"
+                             viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd"
+                                  d="M5.23 7.21a.75.75 0 011.06-.02L10 10.16l3.71-3.03a.75.75 0 011.04 1.08l-4.24 3.47a.75.75 0 01-1.04 0L5.23 8.27a.75.75 0 01-.02-1.06z"
+                                  clip-rule="evenodd" />
+                        </svg>
+                    </div>
+
+                    <div x-show="open" class="mt-4 space-y-2">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full border border-gray-300 text-sm">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="px-4 py-2 border">#</th>
+                                        <th class="px-4 py-2 border">Offense</th>
+                                        <th class="px-4 py-2 border">Demerit</th>
+                                        <th class="px-4 py-2 border">Description</th>
+                                        <th class="px-4 py-2 border">Assigned By</th>
+                                        <th class="px-4 py-2 border">Deleted At</th>
+                                        <th class="px-4 py-2 border">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($offenseRecordsDeleted as $index => $record)
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-4 py-2 border">{{ $index + 1 }}</td>
+                                            <td class="px-4 py-2 border">{{ $record->offense_type ?? ($record->offense->offense_type ?? '-') }}</td>
+                                            <td class="px-4 py-2 border text-red-600 font-semibold">-{{ $record->demerit ?? 0 }}</td>
+                                            <td class="px-4 py-2 border">{{ $record->description ?? ($record->offense->description ?? '-') }}</td>
+                                                <td class="px-4 py-2 border">{{ $record->assignedBy->name ?? ($record->assigned_by ?? '—') }}</td>
+                                            <td class="px-4 py-2 border">
+                                                {{ \Carbon\Carbon::parse($record->deleted_at)->format('d/m/Y') }}
+                                            </td>
+                                            <td class="px-4 py-2 border">
+                                                <form action="{{ route('students.offense.restore', $record->id) }}" method="POST" onsubmit="return confirm('Restore this offense record? Merit will be deducted back.')">
+                                                    @csrf
+                                                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm">Restore</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
 
             {{-- Footer Button --}}
             <div class="flex justify-between items-center mt-6">

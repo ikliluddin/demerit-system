@@ -18,6 +18,23 @@ class StudentController extends Controller
     {
         $query = Student::query(); 
 
+        // Filters
+        if ($request->filled('kohort')) {
+            $query->where('kohort', $request->kohort);
+        }
+
+        if ($request->filled('class')) {
+            $query->where('class', $request->class);
+        }
+
+        if ($request->filled('merit_min')) {
+            $query->where('merit_points', '>=', (int) $request->merit_min);
+        }
+
+        if ($request->filled('merit_max')) {
+            $query->where('merit_points', '<=', (int) $request->merit_max);
+        }
+
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -35,6 +52,9 @@ class StudentController extends Controller
         $students = $query->get();
         $count = $students->count();
 
+        $kohorts = Student::select('kohort')->distinct()->orderBy('kohort')->pluck('kohort');
+        $classes = Student::select('class')->distinct()->orderBy('class')->pluck('class');
+
         if ($request->ajax()) {
             return response()->json([
                 'html' => view('student.partials.table-body', compact('students'))->render(),
@@ -42,7 +62,7 @@ class StudentController extends Controller
             ]);
         }
 
-        return view('student.index', compact('students', 'count'));
+        return view('student.index', compact('students', 'count', 'kohorts', 'classes'));
     }
 
     public function show($id, $name)
@@ -51,37 +71,35 @@ class StudentController extends Controller
             ->where('name', urldecode($name))
             ->firstOrFail();
 
-        $offenseRecords = DB::table('offense_records')
-            ->join('offenses', 'offense_records.offense_id', '=', 'offenses.id')
-            ->leftJoin('users', 'offense_records.assigned_by', '=', 'users.id')
-            ->where('offense_records.student_id', $student->id)
-            ->select(
-                'offense_records.id',
-                'offenses.offense_type',
-                'offense_records.demerit',
-                'offense_records.description',
-                'offense_records.created_at',
-                'users.name as assigned_by'
-            )
-            ->orderBy('offense_records.created_at', 'desc')
+        $offenseRecords = OffenseRecord::with(['offense', 'assignedBy'])
+            ->where('student_id', $student->id)
+            ->latest()
             ->get();
 
-        $contributionRecords = DB::table('contribution_records')
-            ->join('contributions', 'contribution_records.contribution_id', '=', 'contributions.id')
-            ->leftJoin('users', 'contribution_records.assigned_by', '=', 'users.id')
-            ->where('contribution_records.student_id', $student->id)
-            ->select(
-                'contribution_records.id',
-                'contributions.contribute_type',
-                'contribution_records.merit',
-                'contribution_records.description',
-                'contribution_records.created_at',
-                'users.name as assigned_by'
-            )
-            ->orderBy('contribution_records.created_at', 'desc')
+        $offenseRecordsDeleted = OffenseRecord::onlyTrashed()
+            ->with(['offense', 'assignedBy'])
+            ->where('student_id', $student->id)
+            ->latest('deleted_at')
             ->get();
 
-        return view('student.personal', compact('student', 'offenseRecords', 'contributionRecords'));
+        $contributionRecords = ContributionRecord::with(['contribution', 'assignedBy'])
+            ->where('student_id', $student->id)
+            ->latest()
+            ->get();
+
+        $contributionRecordsDeleted = ContributionRecord::onlyTrashed()
+            ->with(['contribution', 'assignedBy'])
+            ->where('student_id', $student->id)
+            ->latest('deleted_at')
+            ->get();
+
+        return view('student.personal', compact(
+            'student',
+            'offenseRecords',
+            'offenseRecordsDeleted',
+            'contributionRecords',
+            'contributionRecordsDeleted'
+        ));
     }
 
     public function exportPdf($id, $name)
@@ -94,6 +112,7 @@ class StudentController extends Controller
             ->join('offenses', 'offense_records.offense_id', '=', 'offenses.id')
             ->leftJoin('users', 'offense_records.assigned_by', '=', 'users.id')
             ->where('offense_records.student_id', $student->id)
+            ->whereNull('offense_records.deleted_at')
             ->select(
                 'offense_records.id',
                 'offenses.offense_type',
@@ -109,6 +128,7 @@ class StudentController extends Controller
             ->join('contributions', 'contribution_records.contribution_id', '=', 'contributions.id')
             ->leftJoin('users', 'contribution_records.assigned_by', '=', 'users.id')
             ->where('contribution_records.student_id', $student->id)
+            ->whereNull('contribution_records.deleted_at')
             ->select(
                 'contribution_records.id',
                 'contributions.contribute_type',
@@ -291,7 +311,10 @@ class StudentController extends Controller
         $student->merit_points += $record->demerit;
         $student->save();
 
+        $record->deleted_by = auth()->id();
+        $record->save();
         $record->delete();
+        $this->logAudit('offense', $record->id, $student->id, 'deleted', $record->demerit);
 
         return back()->with('success', 'Offense record deleted & merit restored successfully.');
     }
@@ -304,8 +327,53 @@ class StudentController extends Controller
         $student->merit_points -= $record->merit;
         $student->save();
 
+        $record->deleted_by = auth()->id();
+        $record->save();
         $record->delete();
+        $this->logAudit('contribution', $record->id, $student->id, 'deleted', -$record->merit);
 
         return back()->with('success', 'Contribution record deleted & merit adjusted successfully.');
+    }
+
+    public function restoreOffense($id)
+    {
+        $record = OffenseRecord::onlyTrashed()->findOrFail($id);
+        $student = $record->student;
+
+        $student->merit_points -= $record->demerit;
+        $student->save();
+
+        $record->restore();
+        $this->logAudit('offense', $record->id, $student->id, 'restored', -$record->demerit);
+
+        return back()->with('success', 'Offense record restored & merit updated.');
+    }
+
+    public function restoreContribution($id)
+    {
+        $record = ContributionRecord::onlyTrashed()->findOrFail($id);
+        $student = $record->student;
+
+        $student->merit_points += $record->merit;
+        $student->save();
+
+        $record->restore();
+        $this->logAudit('contribution', $record->id, $student->id, 'restored', $record->merit);
+
+        return back()->with('success', 'Contribution record restored & merit updated.');
+    }
+
+    private function logAudit(string $type, int $recordId, int $studentId, string $action, int $delta = 0): void
+    {
+        DB::table('record_audits')->insert([
+            'record_type' => $type,
+            'record_id' => $recordId,
+            'student_id' => $studentId,
+            'user_id' => auth()->id(),
+            'action' => $action,
+            'points_delta' => $delta,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 }

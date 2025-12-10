@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ContributionRecord extends Model
 {
     use HasFactory;
+    use \Illuminate\Database\Eloquent\SoftDeletes;
 
     protected $fillable = [
         'student_id',
@@ -16,6 +17,7 @@ class ContributionRecord extends Model
         'description',
         'assigned_by',
         'created_by',
+        'deleted_by',
     ];
 
     public function student()

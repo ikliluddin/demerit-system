@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class OffenseRecord extends Model
 {
     use HasFactory;
+    use \Illuminate\Database\Eloquent\SoftDeletes;
 
     protected $fillable = [
         'student_id',
@@ -16,6 +17,7 @@ class OffenseRecord extends Model
         'description',
         'assigned_by',
         'created_by',
+        'deleted_by',
     ];
 
     public function student()

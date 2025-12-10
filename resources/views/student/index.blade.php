@@ -11,21 +11,52 @@
                 <div class="p-6 text-gray-900">
 
                     {{-- Action Bar --}}
-                    <div class="flex justify-between items-center pb-4 flex-wrap gap-4">
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <form id="searchForm" class="flex items-center gap-2 w-full sm:w-auto" method="GET">
-                                @csrf
+                    <div class="flex justify-between items-start pb-4 flex-wrap gap-4">
+                        <form id="searchForm" class="flex flex-wrap items-end gap-2 w-full" method="GET">
+                            @csrf
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
                                 <input 
-                                    class="form-control rounded-lg w-full sm:w-96" 
+                                    class="form-control rounded-lg w-full sm:w-72" 
                                     type="search" 
                                     name="search" 
                                     placeholder="{{ __('Search by IC, Name, Class or Kohort') }}"
                                     aria-label="Search" 
                                     value="{{ request('search') }}"> 
                                 <button class="btn btn-success" type="submit">Search</button>
-                            </form>
-                            <button id="resetBtn" class="btn btn-success">All</button>
-                        </div>
+                                <button type="button" id="resetBtn" class="btn btn-secondary">All</button>
+                            </div>
+
+                            <div class="flex flex-wrap items-end gap-2 w-full">
+                                <div>
+                                    <label class="form-label mb-1 text-sm">Kohort</label>
+                                    <select name="kohort" class="form-select">
+                                        <option value="">All</option>
+                                        @foreach($kohorts as $kohort)
+                                            <option value="{{ $kohort }}" @selected(request('kohort') == $kohort)>{{ $kohort }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label mb-1 text-sm">Class</label>
+                                    <select name="class" class="form-select">
+                                        <option value="">All</option>
+                                        @foreach($classes as $class)
+                                            <option value="{{ $class }}" @selected(request('class') == $class)>{{ $class }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="flex items-end gap-2">
+                                    <div>
+                                        <label class="form-label mb-1 text-sm">Merit Min</label>
+                                        <input type="number" name="merit_min" class="form-control" value="{{ request('merit_min') }}">
+                                    </div>
+                                    <div>
+                                        <label class="form-label mb-1 text-sm">Merit Max</label>
+                                        <input type="number" name="merit_max" class="form-control" value="{{ request('merit_max') }}">
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
 
                         <div class="flex gap-2 items-center">
                             {{-- Select Button --}}
@@ -184,6 +215,10 @@
             const resetBtn = document.getElementById("resetBtn");
             const tableBody = document.getElementById("studentTableBody");
             const countDisplay = document.getElementById("countDisplay");
+            const filterKohort = searchForm.querySelector('select[name="kohort"]');
+            const filterClass = searchForm.querySelector('select[name="class"]');
+            const filterMeritMin = searchForm.querySelector('input[name="merit_min"]');
+            const filterMeritMax = searchForm.querySelector('input[name="merit_max"]');
             let inSelectMode = false;
             let selectedIds = new Set();
             let showingSelectedOnly = false;
@@ -359,7 +394,7 @@
 
                 if (!showingSelectedOnly) {
                     rows.forEach(row => {
-                        const id = row.q    uerySelector("th")?.textContent.trim();
+                        const id = row.querySelector("th")?.textContent.trim();
                         if (!selectedIds.has(id)) row.style.display = "none";
                     });
                     showingSelectedOnly = true;
@@ -427,41 +462,16 @@
                 }
             });
 
-            // AJAX search
-            searchForm.addEventListener("submit", async function (e) {
-                e.preventDefault();
-                const params = new URLSearchParams(new FormData(this));
-                const url = "/students/ajax?" + params.toString();
+            const buildParams = () => new URLSearchParams(new FormData(searchForm));
 
+            const fetchAndRender = async (params) => {
+                const url = "/students/ajax?" + params.toString();
                 const response = await fetch(url, {
                     headers: {
                         "X-Requested-With": "XMLHttpRequest",
                         "Accept": "application/json"
                     }
                 });
-
-                const data = await response.json();
-                tableBody.innerHTML = data.html;
-
-                if (inSelectMode) {
-                    saveAllRows();
-                    setTimeout(() => {
-                        addCheckboxes();
-                    }, 50);
-                }
-
-                updateCountDisplay(data.count);
-            });
-
-            // Reset search
-            resetBtn.addEventListener("click", async function () {
-                const response = await fetch("/students/ajax", {
-                    headers: {
-                        "X-Requested-With": "XMLHttpRequest",
-                        "Accept": "application/json"
-                    }
-                });
-
                 const data = await response.json();
                 tableBody.innerHTML = data.html;
 
@@ -469,32 +479,39 @@
                     saveAllRows();
                     setTimeout(() => addCheckboxes(), 50);
                 }
-
+                showingSelectedOnly = false;
+                showSelectedBtn.textContent = selectedIds.size > 0 ? `Show Selected (${selectedIds.size})` : "Show Selected";
                 updateCountDisplay(data.count);
+            };
+
+            // AJAX search + filters
+            searchForm.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                await fetchAndRender(buildParams());
             });
 
-            // Sorting AJAX
+            // Auto-apply on filter change (kohort/class/merit range)
+            [filterKohort, filterClass, filterMeritMin, filterMeritMax].forEach(el => {
+                if (!el) return;
+                el.addEventListener("change", async () => {
+                    await fetchAndRender(buildParams());
+                });
+            });
+
+            // Reset search/filters
+            resetBtn.addEventListener("click", async function () {
+                searchForm.reset();
+                await fetchAndRender(new URLSearchParams());
+            });
+
+            // Sorting AJAX (keep current filters)
             document.querySelectorAll(".sort-link").forEach(link => {
                 link.addEventListener("click", async function (e) {
                     e.preventDefault();
-
+                    const params = buildParams();
                     const url = new URL(this.href);
-                    const response = await fetch("/students/ajax?" + url.searchParams.toString(), {
-                        headers: {
-                            "X-Requested-With": "XMLHttpRequest",
-                            "Accept": "application/json"
-                        }
-                    });
-
-                    const data = await response.json();
-                    tableBody.innerHTML = data.html;
-
-                    if (inSelectMode) {
-                        saveAllRows();
-                        setTimeout(() => addCheckboxes(), 50);
-                    }
-
-                    updateCountDisplay(data.count);
+                    params.set("sort", url.searchParams.get("sort"));
+                    await fetchAndRender(params);
                 });
             });
 

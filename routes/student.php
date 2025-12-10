@@ -23,4 +23,6 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])->group(
 
     Route::delete('/students/offense/{id}', [StudentController::class, 'deleteOffense'])->name('students.offense.delete');
     Route::delete('/students/contribution/{id}', [StudentController::class, 'deleteContribution'])->name('students.contribution.delete');
+    Route::post('/students/offense/{id}/restore', [StudentController::class, 'restoreOffense'])->name('students.offense.restore');
+    Route::post('/students/contribution/{id}/restore', [StudentController::class, 'restoreContribution'])->name('students.contribution.restore');
 });
