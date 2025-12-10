@@ -167,6 +167,7 @@
             <div class="flex justify-between items-center mt-6">
                 <a href="{{ route('students') }}" class="btn btn-secondary">Back to List</a>
                 <div class="flex items-center gap-3">
+                    <button type="button" class="btn btn-secondary" onclick="printPersonalData()">Print Personal Data</button>
                     <a href="{{ route('students.assign.page', $student->id) }}" class="btn btn-warning">Assign</a>
 
                     @if (Auth::user() && Auth::user()->role === 'admin')
@@ -181,5 +182,108 @@
             </div>
         </div>
     </div>
+
+    <script>
+        function printPersonalData() {
+            const printable = `
+                <html>
+                <head>
+                    <title>Student Personal Data - {{ $student->name }}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; color: #111; margin: 24px; }
+                        h1 { margin-bottom: 4px; }
+                        .meta { font-size: 12px; color: #555; margin-bottom: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+                        th, td { text-align: left; padding: 10px; border: 1px solid #ccc; }
+                        th { background: #f3f4f6; }
+                    </style>
+                </head>
+                <body>
+                    <h1>Student Personal Data</h1>
+                    <div class="meta">Generated on {{ now()->format('d/m/Y H:i') }}</div>
+                    <table>
+                        <tr><th>Name</th><td>{{ $student->name }}</td></tr>
+                        <tr><th>IC</th><td>{{ $student->ic }}</td></tr>
+                        <tr><th>Gender</th><td>
+                            @if ($student->gender == 'L')
+                                Male
+                            @elseif ($student->gender == 'P')
+                                Female
+                            @else
+                                -
+                            @endif
+                        </td></tr>
+                        <tr><th>Kohort</th><td>{{ $student->kohort }}</td></tr>
+                        <tr><th>Class</th><td>{{ $student->class }}</td></tr>
+                        <tr><th>Merit Points</th><td>{{ $student->merit_points }}</td></tr>
+                    </table>
+                    <h2>Contribution Record</h2>
+                    @if(isset($contributionRecords) && $contributionRecords->count() > 0)
+                        <table>
+                            <tr>
+                                <th>#</th>
+                                <th>Contribution</th>
+                                <th>Merit</th>
+                                <th>Description</th>
+                                <th>Assigned By</th>
+                                <th>Date</th>
+                            </tr>
+                            @foreach($contributionRecords as $index => $record)
+                                <tr>
+                                    <td>{{ $index + 1 }}</td>
+                                    <td>{{ $record->contribute_type ?? ($record->contribution->contribute_type ?? '-') }}</td>
+                                    <td>+{{ $record->merit ?? 0 }}</td>
+                                    <td>{{ $record->description ?? ($record->contribution->description ?? '-') }}</td>
+                                    <td>{{ $record->assigned_by ?? ($record->assignedBy->name ?? '—') }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($record->created_at)->format('d/m/Y') }}</td>
+                                </tr>
+                            @endforeach
+                        </table>
+                    @else
+                        <p class="meta">No contribution record found.</p>
+                    @endif
+
+                    <h2>Offense Record</h2>
+                    @if(isset($offenseRecords) && $offenseRecords->count() > 0)
+                        <table>
+                            <tr>
+                                <th>#</th>
+                                <th>Offense</th>
+                                <th>Demerit</th>
+                                <th>Description</th>
+                                <th>Assigned By</th>
+                                <th>Date</th>
+                            </tr>
+                            @foreach($offenseRecords as $index => $record)
+                                <tr>
+                                    <td>{{ $index + 1 }}</td>
+                                    <td>{{ $record->offense_type ?? ($record->offense->offense_type ?? '-') }}</td>
+                                    <td>-{{ $record->demerit ?? 0 }}</td>
+                                    <td>{{ $record->description ?? ($record->offense->description ?? '-') }}</td>
+                                    <td>{{ $record->assigned_by ?? ($record->assignedBy->name ?? '—') }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($record->created_at)->format('d/m/Y') }}</td>
+                                </tr>
+                            @endforeach
+                        </table>
+                    @else
+                        <p class="meta">No offense record found.</p>
+                    @endif
+                </body>
+                </html>
+            `;
+
+            const popup = window.open('', '_blank', 'width=900,height=700');
+            if (!popup) {
+                alert('Popup blocked. Please allow popups to print the personal data.');
+                return;
+            }
+            popup.document.open();
+            popup.document.write(printable);
+            popup.document.close();
+            popup.focus();
+            popup.print();
+            popup.close();
+        }
+    </script>
 
 </x-app-layout>

@@ -359,7 +359,7 @@
 
                 if (!showingSelectedOnly) {
                     rows.forEach(row => {
-                        const id = row.querySelector("th")?.textContent.trim();
+                        const id = row.q    uerySelector("th")?.textContent.trim();
                         if (!selectedIds.has(id)) row.style.display = "none";
                     });
                     showingSelectedOnly = true;
@@ -375,7 +375,7 @@
                 }
             });
 
-            // Assign button
+            // Assign button tak click 12/10/25 == fixed
             assignBtn.addEventListener("click", function () {
                 if (selectedIds.size === 0) return alert("No selection.");
                 const ids = Array.from(selectedIds).join(",");
