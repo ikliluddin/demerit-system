@@ -11,6 +11,7 @@ Route::get('/students/ajax-list', [StudentController::class, 'index'])->name('st
 Route::get('/students/{id}/assign', [StudentController::class, 'assignPage'])->name('students.assign.page');
 
 Route::get('/students/{id}/{name}', [StudentController::class, 'show'])->name('students.show');
+Route::get('/students/{id}/{name}/pdf', [StudentController::class, 'exportPdf'])->name('students.pdf');
 
 Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])->group(function () {
     Route::post('/students/store', [StudentController::class, 'store'])->name('students.store');

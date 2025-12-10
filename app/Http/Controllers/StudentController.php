@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Student;
 use App\Models\Contribution;
 use App\Models\ContributionRecord;
@@ -81,6 +82,52 @@ class StudentController extends Controller
             ->get();
 
         return view('student.personal', compact('student', 'offenseRecords', 'contributionRecords'));
+    }
+
+    public function exportPdf($id, $name)
+    {
+        $student = Student::where('id', $id)
+            ->where('name', urldecode($name))
+            ->firstOrFail();
+
+        $offenseRecords = DB::table('offense_records')
+            ->join('offenses', 'offense_records.offense_id', '=', 'offenses.id')
+            ->leftJoin('users', 'offense_records.assigned_by', '=', 'users.id')
+            ->where('offense_records.student_id', $student->id)
+            ->select(
+                'offense_records.id',
+                'offenses.offense_type',
+                'offense_records.demerit',
+                'offense_records.description',
+                'offense_records.created_at',
+                'users.name as assigned_by'
+            )
+            ->orderBy('offense_records.created_at', 'desc')
+            ->get();
+
+        $contributionRecords = DB::table('contribution_records')
+            ->join('contributions', 'contribution_records.contribution_id', '=', 'contributions.id')
+            ->leftJoin('users', 'contribution_records.assigned_by', '=', 'users.id')
+            ->where('contribution_records.student_id', $student->id)
+            ->select(
+                'contribution_records.id',
+                'contributions.contribute_type',
+                'contribution_records.merit',
+                'contribution_records.description',
+                'contribution_records.created_at',
+                'users.name as assigned_by'
+            )
+            ->orderBy('contribution_records.created_at', 'desc')
+            ->get();
+
+        $pdf = Pdf::loadView('student.personal-pdf', [
+            'student' => $student,
+            'offenseRecords' => $offenseRecords,
+            'contributionRecords' => $contributionRecords,
+            'generatedAt' => now(),
+        ])->setPaper('A4', 'portrait');
+
+        return $pdf->download('student-' . $student->id . '-personal-data.pdf');
     }
 
     public function import(Request $request)
