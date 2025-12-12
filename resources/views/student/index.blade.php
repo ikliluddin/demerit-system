@@ -208,6 +208,12 @@
         </div>
     </div> --}}
 
+    {{-- Back to top floating button --}}
+    <button id="backToTop" type="button"
+            class="hidden fixed bottom-6 right-6 z-50 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+        ↑ Top
+    </button>
+
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             const selectBtn = document.getElementById("selectModeBtn");
@@ -517,6 +523,16 @@
 
             // Initial load
             updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
+
+            // Back to top visibility + action
+            const backToTopBtn = document.getElementById('backToTop');
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 200) backToTopBtn.classList.remove('hidden');
+                else backToTopBtn.classList.add('hidden');
+            });
+            backToTopBtn.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
         });
     </script>
 
