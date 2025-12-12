@@ -96,7 +96,7 @@
                                                         </a>
                                                         <form action="{{ route('profile.contribution.delete', $c->record_id) }}" 
                                                               method="POST" 
-                                                              onsubmit="return confirm('Delete this contribution record? This will adjust the student\'s merit points.')">
+                                                              data-confirm="Delete this contribution record? This will adjust the student's merit points.">
                                                             @csrf
                                                             @method('DELETE')
                                                             <button type="submit" 
@@ -167,7 +167,7 @@
                                                         </a>
                                                         <form action="{{ route('profile.offense.delete', $o->record_id) }}" 
                                                               method="POST" 
-                                                              onsubmit="return confirm('Delete this offense record? This will restore the student\'s merit points.')">
+                                                              data-confirm="Delete this offense record? This will restore the student's merit points.">
                                                             @csrf
                                                             @method('DELETE')
                                                             <button type="submit" 

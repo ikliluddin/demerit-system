@@ -85,7 +85,7 @@
                                                     {{ \Carbon\Carbon::parse($record->created_at)->format('d/m/Y') }}
                                                 </td>
                                                 <td class="px-4 py-2 border">
-                                                    <form action="{{ route('students.contribution.delete', $record->id) }}" method="POST" onsubmit="return confirm('Delete this contribution record? This will adjust the student\'s merit points.')">
+                                                    <form action="{{ route('students.contribution.delete', $record->id) }}" method="POST" data-confirm="Delete this contribution record? This will adjust the student's merit points.">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">Delete</button>
@@ -145,7 +145,7 @@
                                                 {{ \Carbon\Carbon::parse($record->deleted_at)->format('d/m/Y') }}
                                             </td>
                                             <td class="px-4 py-2 border">
-                                                <form action="{{ route('students.contribution.restore', $record->id) }}" method="POST" onsubmit="return confirm('Restore this contribution record? Merit will be added back.')">
+                                                <form action="{{ route('students.contribution.restore', $record->id) }}" method="POST" data-confirm="Restore this contribution record? Merit will be added back.">
                                                     @csrf
                                                     <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm">Restore</button>
                                                 </form>
@@ -202,7 +202,7 @@
                                                     {{ \Carbon\Carbon::parse($record->created_at)->format('d/m/Y') }}
                                                 </td>
                                                 <td class="px-4 py-2 border">
-                                                    <form action="{{ route('students.offense.delete', $record->id) }}" method="POST" onsubmit="return confirm('Delete this offense record? This will restore the student\\'s merit points.')">
+                                                    <form action="{{ route('students.offense.delete', $record->id) }}" method="POST" data-confirm="Delete this offense record? This will restore the student's merit points.">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">Delete</button>
@@ -262,7 +262,7 @@
                                                 {{ \Carbon\Carbon::parse($record->deleted_at)->format('d/m/Y') }}
                                             </td>
                                             <td class="px-4 py-2 border">
-                                                <form action="{{ route('students.offense.restore', $record->id) }}" method="POST" onsubmit="return confirm('Restore this offense record? Merit will be deducted back.')">
+                                                <form action="{{ route('students.offense.restore', $record->id) }}" method="POST" data-confirm="Restore this offense record? Merit will be deducted back.">
                                                     @csrf
                                                     <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm">Restore</button>
                                                 </form>
@@ -287,7 +287,7 @@
 
                     @if (Auth::user() && Auth::user()->role === 'admin')
                         <form action="{{ route('students.remove', $student->id) }}" method="POST"
-                              onsubmit="return confirm('Are you sure want to remove {{ $student->name }} from student list?');">
+                              data-confirm="Are you sure want to remove {{ $student->name }} from student list?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-danger">{{ __('Remove') }}</button>
@@ -389,7 +389,7 @@
 
             const popup = window.open('', '_blank', 'width=900,height=700');
             if (!popup) {
-                alert('Popup blocked. Please allow popups to print the personal data.');
+                showToast('warning', 'Popup blocked. Please allow popups to print the personal data.');
                 return;
             }
             popup.document.open();

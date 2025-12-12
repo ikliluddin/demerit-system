@@ -394,7 +394,7 @@
 
             // Show Selected
             showSelectedBtn.addEventListener("click", function () {
-                if (selectedIds.size === 0) return alert("No selection.");
+                if (selectedIds.size === 0) return showToast('warning', "No selection.");
 
                 const rows = document.querySelectorAll("#userTable tbody tr");
 
@@ -418,54 +418,55 @@
 
             // Assign button tak click 12/10/25 == fixed
             assignBtn.addEventListener("click", function () {
-                if (selectedIds.size === 0) return alert("No selection.");
+                if (selectedIds.size === 0) return showToast('warning', "No selection.");
                 const ids = Array.from(selectedIds).join(",");
                 window.location.href = `/assign/select?ids=${ids}`;
             });
 
             // Delete button (REAL FUNCTION + AJAX RELOAD)
             deleteBtn.addEventListener("click", async function () {
-                if (selectedIds.size === 0) return alert("No selection.");
+                if (selectedIds.size === 0) return showToast('warning', "No selection.");
 
-                if (!confirm("Are you sure you want to REMOVE selected students?")) return;
+                confirmAction("Are you sure you want to REMOVE selected students?", async () => {
+                    const ids = Array.from(selectedIds);
 
-                const ids = Array.from(selectedIds);
-
-                const response = await fetch("/students/remove-multiple", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content
-                    },
-                    body: JSON.stringify({ ids })
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    const reload = await fetch("/students/ajax", {
+                    const response = await fetch("/students/remove-multiple", {
+                        method: "POST",
                         headers: {
-                            "X-Requested-With": "XMLHttpRequest",
-                            "Accept": "application/json"
-                        }
+                            "Content-Type": "application/json",
+                            "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content
+                        },
+                        body: JSON.stringify({ ids })
                     });
 
-                    const data = await reload.json();
-                    tableBody.innerHTML = data.html;
+                    const result = await response.json();
 
-                    if (inSelectMode) {
-                        saveAllRows();
-                        setTimeout(() => addCheckboxes(), 50);
+                    if (result.success) {
+                        const reload = await fetch("/students/ajax", {
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest",
+                                "Accept": "application/json"
+                            }
+                        });
+
+                        const data = await reload.json();
+                        tableBody.innerHTML = data.html;
+                    if (typeof initConfirmHandlers === 'function') initConfirmHandlers();
+
+                        if (inSelectMode) {
+                            saveAllRows();
+                            setTimeout(() => addCheckboxes(), 50);
+                        }
+
+                        selectedIds.clear();
+                        updateShowSelectedButton();
+                        updateCountDisplay(data.count);
+
+                        showToast('success', "Students moved to Removed Students.");
+                    } else {
+                        showToast('error', "Delete failed.");
                     }
-
-                    selectedIds.clear();
-                    updateShowSelectedButton();
-                    updateCountDisplay(data.count);
-
-                    alert("Students moved to Removed Students.");
-                } else {
-                    alert("Delete failed.");
-                }
+                });
             });
 
             const buildParams = () => new URLSearchParams(new FormData(searchForm));
@@ -480,6 +481,7 @@
                 });
                 const data = await response.json();
                 tableBody.innerHTML = data.html;
+                if (typeof initConfirmHandlers === 'function') initConfirmHandlers();
 
                 if (inSelectMode) {
                     saveAllRows();

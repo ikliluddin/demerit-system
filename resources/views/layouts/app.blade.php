@@ -47,6 +47,26 @@
                     class="hidden fixed bottom-6 right-6 z-50 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
                 ↑ Top
             </button>
+
+            {{-- Toast container --}}
+            <div id="toastContainer" class="position-fixed top-0 end-0 p-3" style="z-index: 1080;"></div>
+
+            {{-- Confirm modal (global) --}}
+            <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="confirmModalLabel">Please Confirm</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body" id="confirmModalMessage"></div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-danger" id="confirmModalYes">Yes</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <script>
@@ -62,7 +82,90 @@
                 backToTopBtn.addEventListener('click', () => {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 });
+
+                initConfirmHandlers();
             });
+
+            // Simple Bootstrap toast helper
+            function showToast(type = 'info', message = '') {
+                const container = document.getElementById('toastContainer');
+                if (!container) return;
+
+                const colors = {
+                    success: 'bg-success text-white',
+                    error: 'bg-danger text-white',
+                    warning: 'bg-warning text-dark',
+                    info: 'bg-primary text-white'
+                };
+
+                const headerClass = colors[type] || colors.info;
+                const toast = document.createElement('div');
+                toast.className = 'toast align-items-center show';
+                toast.role = 'alert';
+                toast.ariaLive = 'assertive';
+                toast.ariaAtomic = 'true';
+                toast.innerHTML = `
+                    <div class="toast-header ${headerClass}">
+                        <strong class="me-auto text-white text-capitalize">${type}</strong>
+                        <button type="button" class="btn-close btn-close-white ms-2 mb-1" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                    <div class="toast-body">${message}</div>
+                `;
+                container.appendChild(toast);
+
+                const bsToast = new bootstrap.Toast(toast, { delay: 3000, autohide: true });
+                bsToast.show();
+                toast.addEventListener('hidden.bs.toast', () => toast.remove());
+            }
+
+            // Global confirm modal helper
+            function confirmAction(message, onConfirm) {
+                const modalEl = document.getElementById('confirmModal');
+                const messageEl = document.getElementById('confirmModalMessage');
+                const yesBtn = document.getElementById('confirmModalYes');
+                if (!modalEl || !messageEl || !yesBtn) {
+                    // Fallback to native confirm if modal missing
+                    if (confirm(message)) onConfirm?.();
+                    return;
+                }
+
+                messageEl.textContent = message;
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+                const handler = () => {
+                    yesBtn.removeEventListener('click', handler);
+                    modal.hide();
+                    onConfirm?.();
+                };
+
+                yesBtn.addEventListener('click', handler);
+                modal.show();
+            }
+
+            // Convert data-confirm elements to use confirmAction
+            function initConfirmHandlers() {
+                document.querySelectorAll('[data-confirm]').forEach(el => {
+                    if (el.dataset.confirmBound === 'true') return;
+                    el.dataset.confirmBound = 'true';
+
+                    if (el.tagName === 'FORM') {
+                        el.addEventListener('submit', function (e) {
+                            e.preventDefault();
+                            const form = this;
+                            confirmAction(form.dataset.confirm || 'Are you sure?', () => form.submit());
+                        });
+                    } else {
+                        el.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            const target = this;
+                            confirmAction(target.dataset.confirm || 'Are you sure?', () => {
+                                if (target.tagName === 'A' && target.href) window.location.href = target.href;
+                                if (target.tagName === 'BUTTON' && target.type === 'submit') target.form?.submit();
+                            });
+                        });
+                    }
+                });
+            }
         </script>
     </body>
 </html>

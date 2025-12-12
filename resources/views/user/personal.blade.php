@@ -95,7 +95,7 @@
                                                         </a>
                                                         <form action="{{ route('users.contribution.delete', $c->record_id) }}" 
                                                               method="POST" 
-                                                              onsubmit="return confirm('Delete this contribution record? This will adjust the student\'s merit points.')">
+                                                              data-confirm="Delete this contribution record? This will adjust the student's merit points.">
                                                             @csrf
                                                             @method('DELETE')
                                                             <button type="submit" 
@@ -166,7 +166,7 @@
                                                         </a>
                                                         <form action="{{ route('users.offense.delete', $o->record_id) }}" 
                                                               method="POST" 
-                                                              onsubmit="return confirm('Delete this offense record? This will restore the student\'s merit points.')">
+                                                              data-confirm="Delete this offense record? This will restore the student's merit points.">
                                                             @csrf
                                                             @method('DELETE')
                                                             <button type="submit" 
@@ -192,7 +192,7 @@
 
                 @if ($user->id !== Auth::id())
                     <form action="{{ route('users.remove', $user->id) }}" method="POST"
-                        onsubmit="return confirm('Are you sure want to remove {{ $user->name }}?');">
+                        data-confirm="Are you sure want to remove {{ $user->name }}?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger">Remove</button>

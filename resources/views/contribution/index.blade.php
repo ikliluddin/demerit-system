@@ -78,7 +78,7 @@
                                         <td class="text-center">{{ $contribute->merit }}</td>
                                         @if (Auth::user() && Auth::user()->role === 'admin')
                                         <td class="text-center action-col">
-                                            <form action="{{ route('contribution.destroy', $contribute) }}" method="POST" onsubmit="return confirm('{{ __('Are you sure you want to delete this contribution?') }}');">
+                                            <form action="{{ route('contribution.destroy', $contribute) }}" method="POST" data-confirm="{{ __('Are you sure you want to delete this contribution?') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 

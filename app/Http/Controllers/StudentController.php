@@ -206,17 +206,20 @@ class StudentController extends Controller
     {
         $student = Student::findOrFail($id);
         
-        DB::table('removed_students')->insert([
-            'name' => $student->name,
-            'ic' => $student->ic,
-            'gender' => $student->gender,
-            'kohort' => $student->kohort,
-            'class' => $student->class,
-            'merit_points' => $student->merit_points,
-            'removed_by' => auth()->id(),
-            'created_at' => now(),
-            'updated_at' => now()
-        ]);
+        // Prevent duplicate IC constraint errors by upserting into removed_students
+        DB::table('removed_students')->updateOrInsert(
+            ['ic' => $student->ic],
+            [
+                'name' => $student->name,
+                'gender' => $student->gender,
+                'kohort' => $student->kohort,
+                'class' => $student->class,
+                'merit_points' => $student->merit_points,
+                'removed_by' => auth()->id(),
+                'created_at' => now(),
+                'updated_at' => now()
+            ]
+        );
         
         $student->delete();
         
@@ -238,18 +241,20 @@ class StudentController extends Controller
         }
 
         foreach ($students as $student) {
-            // Masukkan ke removed_students
-            DB::table('removed_students')->insert([
-                'name' => $student->name,
-                'ic' => $student->ic,
-                'gender' => $student->gender,
-                'kohort' => $student->kohort,
-                'class' => $student->class,
-                'merit_points' => $student->merit_points,
-                'removed_by' => auth()->id(),
-                'created_at' => now(),
-                'updated_at' => now()
-            ]);
+            // Upsert into removed_students to avoid duplicate IC errors
+            DB::table('removed_students')->updateOrInsert(
+                ['ic' => $student->ic],
+                [
+                    'name' => $student->name,
+                    'gender' => $student->gender,
+                    'kohort' => $student->kohort,
+                    'class' => $student->class,
+                    'merit_points' => $student->merit_points,
+                    'removed_by' => auth()->id(),
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ]
+            );
 
             // Delete dari students
             $student->delete();
