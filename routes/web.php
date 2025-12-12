@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/setting.php';
     require __DIR__.'/contribute.php';
     require __DIR__.'/assign.php';
+    require __DIR__.'/mail.php';
     require __DIR__.'/api.php';
 });
 
