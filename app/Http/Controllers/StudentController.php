@@ -49,8 +49,8 @@ class StudentController extends Controller
             $query->orderBy('name', $request->sort === 'desc' ? 'desc' : 'asc');
         }
 
-        $students = $query->get();
-        $count = $students->count();
+        $students = $query->paginate(100);
+        $count = $students->total();
 
         $kohorts = Student::select('kohort')->distinct()->orderBy('kohort')->pluck('kohort');
         $classes = Student::select('class')->distinct()->orderBy('class')->pluck('class');
@@ -58,6 +58,7 @@ class StudentController extends Controller
         if ($request->ajax()) {
             return response()->json([
                 'html' => view('student.partials.table-body', compact('students'))->render(),
+                'pagination' => view('student.partials.pagination', compact('students'))->render(),
                 'count' => $count,
             ]);
         }

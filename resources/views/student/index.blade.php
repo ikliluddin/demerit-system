@@ -121,6 +121,11 @@
                         </table>
                     </div>
 
+                    {{-- Pagination --}}
+                    <div id="paginationContainer">
+                        @include('student.partials.pagination', ['students' => $students])
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -469,7 +474,15 @@
                 });
             });
 
-            const buildParams = () => new URLSearchParams(new FormData(searchForm));
+            const buildParams = () => {
+                const params = new URLSearchParams(new FormData(searchForm));
+                // Preserve page parameter from URL if exists
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.has('page')) {
+                    params.set('page', urlParams.get('page'));
+                }
+                return params;
+            };
 
             const fetchAndRender = async (params) => {
                 const url = "/students/ajax?" + params.toString();
@@ -481,6 +494,13 @@
                 });
                 const data = await response.json();
                 tableBody.innerHTML = data.html;
+                if (data.pagination) {
+                    const paginationContainer = document.getElementById('paginationContainer');
+                    if (paginationContainer) {
+                        paginationContainer.innerHTML = data.pagination;
+                        attachPaginationHandlers();
+                    }
+                }
                 if (typeof initConfirmHandlers === 'function') initConfirmHandlers();
 
                 if (inSelectMode) {
@@ -492,17 +512,51 @@
                 updateCountDisplay(data.count);
             };
 
+            // Handle pagination clicks with AJAX
+            const attachPaginationHandlers = () => {
+                const paginationContainer = document.getElementById('paginationContainer');
+                if (!paginationContainer) return;
+
+                paginationContainer.querySelectorAll('.pagination a').forEach(link => {
+                    // Remove existing listeners by cloning
+                    const newLink = link.cloneNode(true);
+                    link.parentNode.replaceChild(newLink, link);
+                    
+                    newLink.addEventListener('click', async function(e) {
+                        e.preventDefault();
+                        const url = new URL(this.href, window.location.origin);
+                        const params = buildParams();
+                        // Get page from pagination link
+                        const page = url.searchParams.get('page');
+                        if (page) {
+                            params.set('page', page);
+                        } else {
+                            params.delete('page');
+                        }
+                        await fetchAndRender(params);
+                        // Update URL without reload
+                        const newUrl = new URL(window.location.pathname, window.location.origin);
+                        params.forEach((value, key) => newUrl.searchParams.set(key, value));
+                        window.history.pushState({}, '', newUrl.toString());
+                    });
+                });
+            };
+
             // AJAX search + filters
             searchForm.addEventListener("submit", async function (e) {
                 e.preventDefault();
-                await fetchAndRender(buildParams());
+                const params = buildParams();
+                params.delete('page'); // Reset to page 1 on new search
+                await fetchAndRender(params);
             });
 
             // Auto-apply on filter change (kohort/class/merit range)
             [filterKohort, filterClass, filterMeritMin, filterMeritMax].forEach(el => {
                 if (!el) return;
                 el.addEventListener("change", async () => {
-                    await fetchAndRender(buildParams());
+                    const params = buildParams();
+                    params.delete('page'); // Reset to page 1 on filter change
+                    await fetchAndRender(params);
                 });
             });
 
@@ -519,12 +573,14 @@
                     const params = buildParams();
                     const url = new URL(this.href);
                     params.set("sort", url.searchParams.get("sort"));
+                    params.delete('page'); // Reset to page 1 on sort
                     await fetchAndRender(params);
                 });
             });
 
             // Initial load
             updateCountDisplay(document.querySelectorAll("#userTable tbody tr").length);
+            attachPaginationHandlers();
 
             // Back to top visibility + action
             const backToTopBtn = document.getElementById('backToTop');
