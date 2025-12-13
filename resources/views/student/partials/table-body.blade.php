@@ -1,4 +1,4 @@
-@foreach ($students as $student)
+@foreach ($students as $index => $student)
     @php
         $merit = $student->merit_points;
         if ($merit > 30) {
@@ -11,9 +11,11 @@
             $status = 'Critical';
             $badgeClass = 'bg-red-100 text-red-700';
         }
+        // Calculate list number based on pagination
+        $listNumber = ($students->currentPage() - 1) * $students->perPage() + $index + 1;
     @endphp
-    <tr>
-        <th scope="row" class="text-center">{{ $student->id }}</th>
+    <tr data-student-id="{{ $student->id }}">
+        <th scope="row" class="text-center">{{ $listNumber }}</th>
         <td class="text-center">{{ $student->name }}</td>
         <td class="text-center">{{ $student->ic }}</td>
         <td class="text-center">{{ $student->gender }}</td>

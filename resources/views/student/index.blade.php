@@ -105,7 +105,7 @@
                         <table id="userTable" class="table table-striped">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="text-center">Id</th>
+                                    <th scope="col" class="text-center">#</th>
                                     <th scope="col" class="text-center">Name</th>
                                     <th scope="col" class="text-center">Ic</th>
                                     <th scope="col" class="text-center">Gender</th>
@@ -269,7 +269,7 @@
             function saveAllRows() {
                 const rows = document.querySelectorAll("#userTable tbody tr");
                 allRowsData = Array.from(rows).map(row => ({
-                    id: row.querySelector("th")?.textContent.trim(),
+                    id: row.dataset.studentId,
                     html: row.outerHTML
                 }));
             }
@@ -289,7 +289,8 @@
                     const firstCell = row.querySelector("th");
                     if (!firstCell) return;
 
-                    const id = firstCell.textContent.trim();
+                    const id = row.dataset.studentId;
+                    if (!id) return;
 
                     if (firstCell.querySelector(".row-select")) return;
 
@@ -405,7 +406,7 @@
 
                 if (!showingSelectedOnly) {
                     rows.forEach(row => {
-                        const id = row.querySelector("th")?.textContent.trim();
+                        const id = row.dataset.studentId;
                         if (!selectedIds.has(id)) row.style.display = "none";
                     });
                     showingSelectedOnly = true;
