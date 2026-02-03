@@ -11,7 +11,7 @@
                 <div class="p-6 text-gray-900">
 
             {{-- Action Bar --}}
-            <div class="flex justify-between items-start pb-4 flex-wrap gap-4 sticky top-0 bg-white z-30 border-b border-gray-200 pb-4 pt-2">
+            <div class="flex justify-between items-start flex-wrap gap-4 sticky top-0 bg-white z-30 border-b border-gray-200 pb-4 pt-2">
                         <form id="searchForm" class="flex flex-wrap items-end gap-2 w-full" method="GET">
                             @csrf
                             <div class="flex items-center gap-2 w-full sm:w-auto">
