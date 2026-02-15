@@ -6,8 +6,12 @@ use App\Http\Controllers\OffenseController;
 use App\Http\Controllers\ContributeController;
 use App\Http\Controllers\ActiveUserController;
 
-Route::get('/', [ActiveUserController::class, 'index'])->name('welcome'); 
+Route::get('/', [ActiveUserController::class, 'index'])->name('welcome');
 Route::get('/user/stats', [ActiveUserController::class, 'getUserStats'])->name('user.stats');
+
+// Public view student by IC (no login – for student/parent to view only)
+Route::post('/view-student', [\App\Http\Controllers\StudentController::class, 'viewByIc'])->name('student.view.by.ic');
+Route::get('/view-student/{id}', [\App\Http\Controllers\StudentController::class, 'showPublic'])->name('student.public.view');
 
 Route::get('/offense/add', [OffenseController::class, 'show'])->name('offense.add'); 
 Route::get('/contribution/add', [ContributeController::class, 'show'])->name('contribution.add'); 

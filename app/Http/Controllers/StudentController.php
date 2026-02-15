@@ -103,6 +103,60 @@ class StudentController extends Controller
         ));
     }
 
+    /**
+     * Public: submit IC to view student profile (no login). Redirects to read-only view.
+     */
+    public function viewByIc(Request $request)
+    {
+        $request->validate(['ic' => 'required|string|max:255'], ['ic.required' => 'Sila masukkan No. IC pelajar.']);
+
+        $student = Student::where('ic', $request->ic)->first();
+
+        if (!$student) {
+            return redirect()->route('welcome')->with('error', 'Pelajar dengan No. IC ini tidak dijumpai.');
+        }
+
+        return redirect()->route('student.public.view', ['id' => $student->id]);
+    }
+
+    /**
+     * Public: read-only student profile page (no login, no actions).
+     */
+    public function showPublic($id)
+    {
+        $student = Student::findOrFail($id);
+
+        $offenseRecords = OffenseRecord::with(['offense', 'assignedBy'])
+            ->where('student_id', $student->id)
+            ->latest()
+            ->get();
+
+        $offenseRecordsDeleted = OffenseRecord::onlyTrashed()
+            ->with(['offense', 'assignedBy'])
+            ->where('student_id', $student->id)
+            ->latest('deleted_at')
+            ->get();
+
+        $contributionRecords = ContributionRecord::with(['contribution', 'assignedBy'])
+            ->where('student_id', $student->id)
+            ->latest()
+            ->get();
+
+        $contributionRecordsDeleted = ContributionRecord::onlyTrashed()
+            ->with(['contribution', 'assignedBy'])
+            ->where('student_id', $student->id)
+            ->latest('deleted_at')
+            ->get();
+
+        return view('student.public-personal', compact(
+            'student',
+            'offenseRecords',
+            'offenseRecordsDeleted',
+            'contributionRecords',
+            'contributionRecordsDeleted'
+        ));
+    }
+
     public function exportPdf($id, $name)
     {
         $student = Student::where('id', $id)

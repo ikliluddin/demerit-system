@@ -56,7 +56,7 @@
                     <td>{{ $record->contribute_type ?? ($record->contribution->contribute_type ?? '-') }}</td>
                     <td>+{{ $record->merit ?? 0 }}</td>
                     <td>{{ $record->description ?? ($record->contribution->description ?? '-') }}</td>
-                    <td>{{ $record->assigned_by ?? ($record->assignedBy->name ?? '—') }}</td>
+                    <td>{{ $record->assigned_by ?? $record->assignedBy?->name ?? '—' }}</td>
                     <td>{{ \Carbon\Carbon::parse($record->created_at)->format('d/m/Y') }}</td>
                 </tr>
             @endforeach
@@ -82,7 +82,7 @@
                     <td>{{ $record->offense_type ?? ($record->offense->offense_type ?? '-') }}</td>
                     <td>-{{ $record->demerit ?? 0 }}</td>
                     <td>{{ $record->description ?? ($record->offense->description ?? '-') }}</td>
-                    <td>{{ $record->assigned_by ?? ($record->assignedBy->name ?? '—') }}</td>
+                    <td>{{ $record->assigned_by ?? $record->assignedBy?->name ?? '—' }}</td>
                     <td>{{ \Carbon\Carbon::parse($record->created_at)->format('d/m/Y') }}</td>
                 </tr>
             @endforeach

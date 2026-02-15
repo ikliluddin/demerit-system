@@ -267,20 +267,25 @@
                 <p class="hero-subtitle">
                     {{ __('Efficiently manage and track student merit and demerit records with our comprehensive system') }}
                 </p>
-                
-                @if (Route::has('login'))
-                    <div class="d-flex justify-content-center flex-wrap gap-3">
-                        @auth
-                            <a href="{{ url('/dashboard') }}" class="btn btn-light btn-hero">
-                                {{ __('Go to Dashboard') }}
-                            </a>
-                        @else
-                            <a href="{{ route('login') }}" class="btn btn-light btn-hero">
-                                {{ __('Get Started') }}
-                            </a>
-                        @endauth
-                    </div>
-                @endif
+
+                {{-- View student profile by IC (no login – for student/parent) --}}
+                <div class="mt-4 pt-3 border-top border-white border-2">
+                    <p class="text-white mb-2 small opacity-90">{{ __('View student profile') }}</p>
+                    <form action="{{ route('student.view.by.ic') }}" method="POST" class="d-flex flex-wrap justify-content-center gap-2 align-items-end">
+                        @csrf
+                        <div class="form-group mb-0">
+                            <label for="view_ic" class="form-label text-white small mb-1">{{ __('Student IC No.') }}</label>
+                            <input type="text" name="ic" id="view_ic" class="form-control form-control-lg" placeholder="e.g. 050101011234" value="{{ old('ic') }}" maxlength="255" required>
+                            @error('ic')
+                                <span class="text-white small d-block mt-1">{{ $message }}</span>
+                            @enderror
+                        </div>
+                        <button type="submit" class="btn btn-light btn-hero py-2">{{ __('View Profile') }}</button>
+                    </form>
+                    @if (session('error'))
+                        <p class="text-white small mt-2 mb-0">{{ session('error') }}</p>
+                    @endif
+                </div>
             </div>
         </div>
     </section>
