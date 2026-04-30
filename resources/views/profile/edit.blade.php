@@ -90,7 +90,7 @@
                                                 </td>
                                                 <td class="px-4 py-2 border">
                                                     <div class="flex gap-2 justify-center">
-                                                        <a href="{{ route('students.show', ['id' => $c->student_id, 'name' => urlencode($c->student_name)]) }}" 
+                                                        <a href="{{ route('students.show', ['id' => $c->student_id]) }}" 
                                                            class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-xs whitespace-nowrap">
                                                             View Student
                                                         </a>
@@ -161,7 +161,7 @@
                                                 </td>
                                                 <td class="px-4 py-2 border">
                                                     <div class="flex gap-2 justify-center">
-                                                        <a href="{{ route('students.show', ['id' => $o->student_id, 'name' => urlencode($o->student_name)]) }}" 
+                                                        <a href="{{ route('students.show', ['id' => $o->student_id]) }}" 
                                                            class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-xs whitespace-nowrap">
                                                             View Student
                                                         </a>

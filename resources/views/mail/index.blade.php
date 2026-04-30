@@ -39,7 +39,7 @@
                                             <td class="text-center">{{ $student->class }}</td>
                                             <td class="text-center text-red-600 fw-bold">{{ $student->merit_points }}</td>
                                             <td class="text-center">
-                                                <a href="{{ route('students.show', ['id' => $student->id, 'name' => urlencode($student->name)]) }}" class="btn btn-primary btn-sm">View</a>
+                                                <a href="{{ route('students.show', ['id' => $student->id]) }}" class="btn btn-primary btn-sm">View</a>
                                             </td>
                                         </tr>
                                     @endforeach

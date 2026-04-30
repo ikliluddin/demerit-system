@@ -167,7 +167,6 @@ class AssignController extends Controller
 
         return redirect()->route('students.show', [
             'id' => $student->id,
-            'name' => urlencode($student->name),
         ])->with('success', ucfirst($type) . ' assigned successfully.');
     }
 

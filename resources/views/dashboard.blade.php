@@ -133,7 +133,7 @@
                                     <div class="flex items-center justify-between bg-green-50 p-3 rounded-lg">
                                         <div class="flex items-center">
                                             <span class="text-2xl font-bold text-gray-400 mr-3">{{ $index + 1 }}</span>
-                                            <a href="{{ route('students.show', ['id' => $student->id, 'name' => urlencode($student->name)]) }}" 
+                                            <a href="{{ route('students.show', ['id' => $student->id]) }}" 
                                                class="hover:text-blue-600 font-semibold">
                                                 {{ $student->name }}
                                             </a>
@@ -158,7 +158,7 @@
                                     <div class="flex items-center justify-between bg-red-50 p-3 rounded-lg">
                                         <div class="flex items-center">
                                             <span class="text-2xl font-bold text-gray-400 mr-3">{{ $index + 1 }}</span>
-                                            <a href="{{ route('students.show', ['id' => $student->id, 'name' => urlencode($student->name)]) }}" 
+                                            <a href="{{ route('students.show', ['id' => $student->id]) }}" 
                                                class="hover:text-blue-600 font-semibold">
                                                 {{ $student->name }}
                                             </a>
@@ -197,7 +197,7 @@
                                     <div class="border-l-4 border-green-500 bg-green-50 p-3 rounded">
                                         <div class="flex justify-between items-start">
                                             <div>
-                                                <a href="{{ route('students.show', ['id' => $contribution->student_id, 'name' => urlencode($contribution->student_name)]) }}" 
+                                                <a href="{{ route('students.show', ['id' => $contribution->student_id]) }}" 
                                                    class="font-semibold hover:text-blue-600">
                                                     {{ $contribution->student_name }}
                                                 </a>
@@ -239,7 +239,7 @@
                                     <div class="border-l-4 border-red-500 bg-red-50 p-3 rounded">
                                         <div class="flex justify-between items-start">
                                             <div>
-                                                <a href="{{ route('students.show', ['id' => $offense->student_id, 'name' => urlencode($offense->student_name)]) }}" 
+                                                <a href="{{ route('students.show', ['id' => $offense->student_id]) }}" 
                                                    class="font-semibold hover:text-blue-600">
                                                     {{ $offense->student_name }}
                                                 </a>

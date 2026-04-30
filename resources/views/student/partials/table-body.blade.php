@@ -28,7 +28,7 @@
             </div>
         </td>
         <td class="text-center action-col">
-            <a href="{{ route('students.show', ['id' => $student->id, 'name' => urlencode($student->name)]) }}">
+            <a href="{{ route('students.show', ['id' => $student->id]) }}">
                 <button type="button" class="btn btn-primary" style="margin-bottom: 2px;">More</button>
             </a>
         </td>

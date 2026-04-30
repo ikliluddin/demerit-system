@@ -66,11 +66,9 @@ class StudentController extends Controller
         return view('student.index', compact('students', 'count', 'kohorts', 'classes'));
     }
 
-    public function show($id, $name)
+    public function show($id)
     {
-        $student = Student::where('id', $id)
-            ->where('name', urldecode($name))
-            ->firstOrFail();
+        $student = Student::findOrFail($id);
 
         $offenseRecords = OffenseRecord::with(['offense', 'assignedBy'])
             ->where('student_id', $student->id)
@@ -157,11 +155,9 @@ class StudentController extends Controller
         ));
     }
 
-    public function exportPdf($id, $name)
+    public function exportPdf($id)
     {
-        $student = Student::where('id', $id)
-            ->where('name', urldecode($name))
-            ->firstOrFail();
+        $student = Student::findOrFail($id);
 
         $offenseRecords = DB::table('offense_records')
             ->join('offenses', 'offense_records.offense_id', '=', 'offenses.id')

@@ -282,7 +282,7 @@
                 <a href="{{ route('students') }}" class="btn btn-secondary">Back to List</a>
                 <div class="flex items-center gap-3">
                     <button type="button" class="btn btn-secondary" onclick="printPersonalData()">Print Personal Data</button>
-                    <a href="{{ route('students.pdf', ['id' => $student->id, 'name' => $student->name]) }}" class="btn btn-primary" target="_blank" rel="noopener">Download PDF</a>
+                    <a href="{{ route('students.pdf', ['id' => $student->id]) }}" class="btn btn-primary" target="_blank" rel="noopener">Download PDF</a>
                     <a href="{{ route('students.assign.page', $student->id) }}" class="btn btn-warning">Assign</a>
 
                     @if (Auth::user() && Auth::user()->role === 'admin')

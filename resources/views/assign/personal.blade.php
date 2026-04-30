@@ -32,7 +32,7 @@
                 </table>
 
                 <div class="mt-4 d-flex justify-content-between">
-                    <a href="{{ route('students.show', ['id' => $student->id, 'name' => urlencode($student->name)]) }}" class="btn btn-secondary">
+                    <a href="{{ route('students.show', ['id' => $student->id]) }}" class="btn btn-secondary">
                         Back
                     </a>
                     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#assignModal">
