@@ -28,6 +28,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile/contribution/{id}', [ProfileController::class, 'deleteContribution'])->name('profile.contribution.delete');
     Route::delete('/profile/offense/{id}', [ProfileController::class, 'deleteOffense'])->name('profile.offense.delete');
 
+    // route asing
     require __DIR__.'/dashboard.php';
     require __DIR__.'/user.php';
     require __DIR__.'/offense.php';
