@@ -201,34 +201,164 @@ class StudentController extends Controller
         return $pdf->download('student-' . $student->id . '-personal-data.pdf');
     }
 
+    // public function import(Request $request)
+    // {
+    //     $request->validate([
+    //         'file' => 'required|mimes:csv,txt'
+    //     ]);
+
+    //     if (($handle = fopen($request->file('file'), 'r')) !== false) {
+    //         $header = fgetcsv($handle);
+
+    //         while (($row = fgetcsv($handle)) !== false) {
+    //             $data = array_combine($header, $row);
+
+    //             Student::updateOrCreate(
+    //                 ['ic' => $data['ic']], // ni ikut ic
+    //                 [
+    //                     'name'   => $data['name'],
+    //                     'gender' => $data['gender'],
+    //                     'kohort' => $data['kohort'],
+    //                     'class'  => $data['class'],
+    //                     'merit_points' => $data['merit_points'] ?? 50,
+    //                 ]
+    //             );
+    //         }
+    //         fclose($handle);
+    //     }
+
+    //     return redirect()->back()->with('success', 'Students imported successfully!');
+    // }
+
+
     public function import(Request $request)
     {
         $request->validate([
             'file' => 'required|mimes:csv,txt'
         ]);
 
-        if (($handle = fopen($request->file('file'), 'r')) !== false) {
-            $header = fgetcsv($handle);
+        $file = $request->file('file');
 
-            while (($row = fgetcsv($handle)) !== false) {
-                $data = array_combine($header, $row);
-
-                Student::updateOrCreate(
-                    ['ic' => $data['ic']], // ni ikut ic
-                    [
-                        'name'   => $data['name'],
-                        'gender' => $data['gender'],
-                        'kohort' => $data['kohort'],
-                        'class'  => $data['class'],
-                        'merit_points' => $data['merit_points'] ?? 50,
-                    ]
-                );
-            }
-            fclose($handle);
+        if (($handle = fopen($file->getRealPath(), 'r')) === false) {
+            return redirect()->back()->with('error', 'Unable to open CSV file.');
         }
 
-        return redirect()->back()->with('success', 'Students imported successfully!');
+        // Read CSV header
+        $header = fgetcsv($handle);
+
+        if (!$header) {
+            fclose($handle);
+
+            return redirect()->back()->with('error', 'CSV file is empty.');
+        }
+
+        // Clean header
+        $header = array_map(function ($value) {
+            $value = preg_replace('/^\xEF\xBB\xBF/', '', $value);
+            return strtolower(trim($value));
+        }, $header);
+
+        // Support different header names
+        // $aliases = [
+        //     'ic' => ['ic', 'no ic', 'no. ic', 'kad pengenalan'],
+        //     'name' => ['name', 'nama'],
+        //     'gender' => ['gender', 'jantina'],
+        //     'kohort' => ['kohort', 'cohort'],
+        //     'class' => ['class', 'kelas'],
+        //     'merit_points' => ['merit_points', 'merit points', 'mata merit'],
+        // ];
+
+        $aliases = [
+            'ic' => ['ic', 'no ic', 'no. ic', 'kad pengenalan'],
+            'name' => ['name', 'nama'],
+            'gender' => ['gender', 'jantina'],
+            'kohort' => ['kohort', 'cohort'],
+            'class' => ['class', 'kelas'],
+            'merit_points' => ['merit_points', 'merit points', 'mata merit'],
+        ];
+
+        // Standardize header names
+        foreach ($header as $index => $column) {
+            foreach ($aliases as $standard => $names) {
+                if (in_array($column, $names)) {
+                    $header[$index] = $standard;
+                    break;
+                }
+            }
+        }
+
+        // Check required columns
+        $required = ['ic', 'name', 'gender', 'kohort', 'class'];
+
+        $missing = array_diff($required, $header);
+
+        if (!empty($missing)) {
+            fclose($handle);
+
+            return redirect()->back()->with(
+                'error',
+                'Missing CSV columns: ' . implode(', ', $missing)
+            );
+        }
+
+        $imported = 0;
+        $skipped = 0;
+
+        while (($row = fgetcsv($handle)) !== false) {
+
+            // Skip empty rows
+            if (count(array_filter($row, fn($value) => trim($value) !== '')) === 0) {
+                continue;
+            }
+
+            // Prevent array_combine errors
+            if (count($header) !== count($row)) {
+                $skipped++;
+                continue;
+            }
+
+            $data = array_combine($header, $row);
+
+            // Clean values
+            $data = array_map(function ($value) {
+                return is_string($value) ? trim($value) : $value;
+            }, $data);
+
+            // Check required data
+            if (
+                empty($data['ic']) ||
+                empty($data['name']) ||
+                empty($data['gender']) ||
+                empty($data['kohort']) ||
+                empty($data['class'])
+            ) {
+                $skipped++;
+                continue;
+            }
+
+            // Insert or update student based on IC
+            Student::updateOrCreate(
+                ['ic' => $data['ic']],
+                [
+                    'name' => $data['name'],
+                    'gender' => $data['gender'],
+                    'kohort' => $data['kohort'],
+                    'class' => $data['class'],
+                    'merit_points' => $data['merit_points'] ?? 50,
+                ]
+            );
+
+            $imported++;
+        }
+
+        fclose($handle);
+
+        return redirect()->back()->with(
+            'success',
+            "Import completed! {$imported} students processed. {$skipped} rows skipped."
+        );
     }
+
 
     public function store(Request $request)
     {
